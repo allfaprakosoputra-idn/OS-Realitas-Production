@@ -1,0 +1,26 @@
+{
+  "name": "os-realitas-production",
+  "version": "0.1.0",
+  "private": true,
+  "description": "OS.Realitas video production foundation using Remotion, Three.js and React Three Fiber.",
+  "scripts": {
+    "dev": "remotion studio src/index.ts",
+    "build": "remotion render src/index.ts OSRealitasIntro out/os-realitas-intro.mp4",
+    "upgrade": "remotion upgrade"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.0",
+    "@remotion/three": "^4.0.0",
+    "@react-three/fiber": "^9.0.0",
+    "gsap": "^3.13.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "remotion": "^4.0.0",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/three": "^0.180.0",
+    "typescript": "^5.7.0"
+  }
+}
