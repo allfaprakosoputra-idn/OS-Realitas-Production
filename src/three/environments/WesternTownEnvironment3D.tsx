@@ -1,4 +1,4 @@
-import React from "react";
+import React, {useMemo} from "react";
 import * as THREE from "three";
 
 const WoodMaterial: React.FC<{color: string; roughness?: number}> = ({color, roughness = 0.9}) => (
@@ -27,6 +27,35 @@ const Window: React.FC<{position: [number, number, number]; width?: number; heig
     </mesh>
   </group>
 );
+
+const SignFace: React.FC<{text: string; width: number; position: [number, number, number]; variant: number}> = ({text, width, position, variant}) => {
+  const texture = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 128;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Could not draw western shop sign");
+    ctx.fillStyle = variant % 2 ? "#24323a" : "#512b25";
+    ctx.fillRect(0, 0, 512, 128);
+    ctx.strokeStyle = "#dfbd86";
+    ctx.lineWidth = 8;
+    ctx.strokeRect(8, 8, 496, 112);
+    ctx.fillStyle = "#f3dfb8";
+    ctx.font = "bold 54px Georgia";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text.toUpperCase(), 256, 66, 470);
+    const value = new THREE.CanvasTexture(canvas);
+    value.colorSpace = THREE.SRGBColorSpace;
+    return value;
+  }, [text, variant]);
+  return (
+    <mesh position={position}>
+      <planeGeometry args={[width, width * 0.25]} />
+      <meshBasicMaterial map={texture} toneMapped={false} />
+    </mesh>
+  );
+};
 
 const Door: React.FC<{position: [number, number, number]}> = ({position}) => (
   <group position={position}>
@@ -96,10 +125,12 @@ const Storefront: React.FC<{
         <boxGeometry args={[width * 0.65, 0.55, 0.16]} />
         <WoodMaterial color={variant % 2 ? "#2c3942" : "#5b2e27"} />
       </mesh>
-      <mesh position={[0, height - 0.6, frontZ + 0.22]}>
-        <boxGeometry args={[width * 0.58, 0.035, 0.025]} />
-        <meshStandardMaterial color="#e3c18b" metalness={0.15} roughness={0.7} />
-      </mesh>
+      <SignFace
+        text={sign}
+        width={width * 0.58}
+        position={[0, height - 0.6, frontZ + 0.235]}
+        variant={variant}
+      />
       {/* Ground-floor entrances and windows */}
       <Door position={[-width * 0.22, 0, frontZ + 0.2]} />
       <Window position={[width * 0.23, 2.02, frontZ + 0.2]} width={Math.min(0.8, width * 0.23)} height={1.35} />
@@ -159,12 +190,14 @@ const TelegraphPole: React.FC<{position: [number, number, number]}> = ({position
 );
 
 const Cable: React.FC<{from: THREE.Vector3; to: THREE.Vector3; sag?: number}> = ({from, to, sag = 0.5}) => {
-  const curve = new THREE.CatmullRomCurve3([
-    from,
-    new THREE.Vector3((from.x + to.x) / 2, Math.min(from.y, to.y) - sag, (from.z + to.z) / 2),
-    to,
-  ]);
-  const geometry = new THREE.TubeGeometry(curve, 20, 0.018, 5, false);
+  const geometry = useMemo(() => {
+    const curve = new THREE.CatmullRomCurve3([
+      from,
+      new THREE.Vector3((from.x + to.x) / 2, Math.min(from.y, to.y) - sag, (from.z + to.z) / 2),
+      to,
+    ]);
+    return new THREE.TubeGeometry(curve, 20, 0.018, 5, false);
+  }, [from.x, from.y, from.z, to.x, to.y, to.z, sag]);
   return (
     <mesh geometry={geometry}>
       <meshStandardMaterial color="#393c43" roughness={0.82} />
@@ -211,6 +244,8 @@ const Cloud: React.FC<{position: [number, number, number]; scale?: number}> = ({
 );
 
 export const WesternTownEnvironment3D: React.FC<{frame: number; isPortrait: boolean}> = ({frame, isPortrait}) => {
+  const cloudDrift = Math.sin(frame * 0.012) * 0.35;
+  const sideScale = isPortrait ? 0.96 : 1;
   const poles = [-4.4, -10.5, -17];
   const cableSegments = poles.slice(0, -1).map((z, i) => ({
     from: new THREE.Vector3(4.8, 5.55, z),
@@ -244,10 +279,10 @@ export const WesternTownEnvironment3D: React.FC<{frame: number; isPortrait: bool
       ))}
 
       {/* Repeating storefronts form a continuous main street. */}
-      <Storefront position={[-6.3, 0, -3.6]} width={4.6} height={6.1} wall="#77362e" trim="#3d2929" sign="GENERAL STORE" variant={0} />
-      <Storefront position={[-6.2, 0, -10.7]} width={4.1} height={5.25} wall="#6b5140" trim="#3b302b" sign="HOTEL" variant={1} />
-      <Storefront position={[6.35, 0, -4.6]} width={4.5} height={6.0} wall="#8a684b" trim="#47332a" sign="SALOON" variant={2} />
-      <Storefront position={[6.2, 0, -11.5]} width={4.2} height={5.4} wall="#72564b" trim="#3b2929" sign="SHERIFF" variant={3} />
+      <Storefront position={[-6.3 * sideScale, 0, -3.6]} width={4.6} height={6.1} wall="#77362e" trim="#3d2929" sign="GENERAL STORE" variant={0} />
+      <Storefront position={[-6.2 * sideScale, 0, -10.7]} width={4.1} height={5.25} wall="#6b5140" trim="#3b302b" sign="HOTEL" variant={1} />
+      <Storefront position={[6.35 * sideScale, 0, -4.6]} width={4.5} height={6.0} wall="#8a684b" trim="#47332a" sign="SALOON" variant={2} />
+      <Storefront position={[6.2 * sideScale, 0, -11.5]} width={4.2} height={5.4} wall="#72564b" trim="#3b2929" sign="SHERIFF" variant={3} />
 
       {/* Telegraph poles and sagging overhead wires on the right sidewalk. */}
       {poles.map((z) => <TelegraphPole key={z} position={[4.75, 0, z]} />)}
@@ -277,8 +312,8 @@ export const WesternTownEnvironment3D: React.FC<{frame: number; isPortrait: bool
         <coneGeometry args={[1, 1, 6]} />
         <meshStandardMaterial color="#b4855d" roughness={1} />
       </mesh>
-      <Cloud position={[-5.2, 8.4, -20]} scale={1.4} />
-      <Cloud position={[3.4, 7.6, -17]} scale={1.0} />
+      <Cloud position={[-5.2 + cloudDrift, 8.4, -20]} scale={1.4} />
+      <Cloud position={[3.4 + cloudDrift * 0.7, 7.6, -17]} scale={1.0} />
 
       {/* Small scrub plants close to the road edge. */}
       {[-7.4, 7.2].map((x, i) => (
