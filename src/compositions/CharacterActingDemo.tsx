@@ -97,5 +97,31 @@ export const CharacterActingDemo:React.FC=()=>(
         accent="#f4d99d"
       />
     </Sequence>
+
+    <Sequence from={270} durationInFrames={90}>
+      <WorldScene
+        environment="kitchen"
+        characterMode="layered-rig"
+        wardrobe="chef"
+        expression="friendly"
+        rigAction="hold"
+        actingClip="place"
+        actingDurationInFrames={90}
+        heldPropKind="mug"
+        handPose="grip"
+        placeProp={{
+          kind:"mug",
+          position:[1.25,0.995,1.2],
+          releaseAt:0.78,
+          scale:0.56,
+        }}
+      />
+      <Label
+        eyebrow="OS.REALITAS / PROP CONTACT"
+        title="PLACE OBJECT"
+        detail="Lower → release → settle on table"
+        accent="#f2d29a"
+      />
+    </Sequence>
   </AbsoluteFill>
 );
