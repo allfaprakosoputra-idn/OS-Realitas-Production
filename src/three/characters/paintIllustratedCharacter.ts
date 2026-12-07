@@ -74,6 +74,7 @@ export const CHARACTER_PALETTES: Record<CharacterPreset, {
 };
 
 const W = 600;
+const H = 1000;
 const DEFAULT_INK = "#241b28";
 const DEFAULT_SKIN = "#f2d8c4";
 
