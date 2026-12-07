@@ -272,15 +272,15 @@ export const WorldScene:React.FC<Props> = ({
   // Stretch the world-shot grammar across each short acting clip instead of
   // leaving 90-frame actions stuck on the opening two camera beats.
   const actionCameraRanges:Partial<Record<ActingClip,[number,number]>> = {
-    pickup:[24,122],
-    place:[24,122],
-    "handover-give":[0,88],
-    "handover-receive":[0,88],
-    talk:[42,122],
-    explain:[42,122],
-    think:[42,122],
-    "sit-down":[0,88],
-    "stand-up":[0,88],
+    pickup:[24,121],
+    place:[24,121],
+    "handover-give":[0,87],
+    "handover-receive":[0,87],
+    talk:[42,121],
+    explain:[42,121],
+    think:[42,121],
+    "sit-down":[0,87],
+    "stand-up":[0,87],
   };
   const cameraRange=actingClip ? actionCameraRanges[actingClip] : undefined;
   const actionProgress=Math.max(0,Math.min(1,(frame-actingStartFrame)/Math.max(1,actingDurationInFrames-1)));
