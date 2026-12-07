@@ -223,11 +223,22 @@ const drawBody = (
   if (action === "tip-hat") {
     strokePath(ctx, [[222, 497], [190, 530], [219, 575], [246, 550]], jacketShadow, 28);
     strokePath(ctx, [[222, 497], [190, 530], [219, 575], [246, 550]], INK, 8);
+    strokePath(ctx, [[376, 500], [397, 575], [380, 644]], jacketShadow, 28);
+    strokePath(ctx, [[376, 500], [397, 575], [380, 644]], INK, 8);
   } else {
     strokePath(ctx, [[224, 500], [203, 575 + leftSwing], [213, 640]], jacketShadow, 30);
     strokePath(ctx, [[224, 500], [203, 575 + leftSwing], [213, 640]], INK, 8);
-    strokePath(ctx, [[376, 500], [397, 575 + rightSwing], [380, 644]], jacketShadow, 30);
-    strokePath(ctx, [[376, 500], [397, 575 + rightSwing], [380, 644]], INK, 8);
+    if (action === "walk") {
+      strokePath(ctx, [[376, 500], [397, 575 + rightSwing], [380, 644]], jacketShadow, 28);
+      strokePath(ctx, [[376, 500], [397, 575 + rightSwing], [380, 644]], INK, 8);
+    } else if (action === "offer") {
+      strokePath(ctx, [[376, 500], [420, 542], [453, 545]], jacketShadow, 25);
+      strokePath(ctx, [[376, 500], [420, 542], [453, 545]], INK, 7);
+    } else {
+      // Relaxed bent arm resting at the waist, as in the reference character.
+      strokePath(ctx, [[376, 500], [402, 544], [372, 585]], jacketShadow, 28);
+      strokePath(ctx, [[376, 500], [402, 544], [372, 585]], INK, 8);
+    }
   }
 
   // Jacket silhouette and shirt.
@@ -287,23 +298,18 @@ const drawBody = (
   ctx.strokeStyle = INK;
   ctx.lineWidth = 6;
   ctx.stroke();
+  const rightHand = action === "tip-hat"
+    ? [246, 550]
+    : action === "offer"
+      ? [458, 546]
+      : action === "walk"
+        ? [380, 648 + rightSwing]
+        : [372, 585];
   ctx.beginPath();
-  ctx.arc(action === "tip-hat" ? 246 : 380, action === "tip-hat" ? 550 : 648 + rightSwing, 13, 0, Math.PI * 2);
+  ctx.arc(rightHand[0], rightHand[1], 13, 0, Math.PI * 2);
   ctx.fillStyle = "#e8c7ac";
   ctx.fill();
   ctx.stroke();
-
-  if (action === "offer") {
-    strokePath(ctx, [[375, 505], [420, 542], [453, 545]], jacketShadow, 24);
-    strokePath(ctx, [[375, 505], [420, 542], [453, 545]], INK, 7);
-    ctx.beginPath();
-    ctx.arc(458, 546, 14, 0, Math.PI * 2);
-    ctx.fillStyle = "#e8c7ac";
-    ctx.fill();
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 6;
-    ctx.stroke();
-  }
   ctx.restore();
 };
 
