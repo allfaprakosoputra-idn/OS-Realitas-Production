@@ -1,10 +1,29 @@
 import React from "react";
 import * as THREE from "three";
 import {ThreeCanvas} from "@remotion/three";
+import {useThree} from "@react-three/fiber";
 import {useCurrentFrame, useVideoConfig} from "remotion";
 import {WesternCartoonCharacter} from "./components/WesternCartoonCharacter";
 import {WesternTownEnvironment3D} from "./environments/WesternTownEnvironment3D";
 import {getWesternTownCamera} from "./story/WesternTownShotTimeline";
+
+const WesternCameraController: React.FC<{
+  config: ReturnType<typeof getWesternTownCamera>;
+  width: number;
+  height: number;
+}> = ({config, width, height}) => {
+  const camera = useThree((state) => state.camera);
+  // Apply frame-derived camera transforms before Three.js renders this frame.
+  camera.position.set(...config.position);
+  camera.rotation.set(...config.rotation);
+  if (camera instanceof THREE.PerspectiveCamera) {
+    camera.fov = config.fov;
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+  }
+  camera.updateMatrixWorld();
+  return null;
+};
 
 export const WorldScene: React.FC = () => {
   const frame = useCurrentFrame();
@@ -27,6 +46,7 @@ export const WorldScene: React.FC = () => {
         gl.toneMappingExposure = 1.08;
       }}
     >
+      <WesternCameraController config={camera} width={width} height={height} />
       <color attach="background" args={[background]} />
       <fog attach="fog" args={["#84b9e7", 22, 54]} />
       <hemisphereLight args={["#c8e4ff", "#9a704f", 1.05]} />
