@@ -132,7 +132,7 @@ Character Engine v2 adds reusable role presets and modular character details whi
 
 **Appearance layers:** hair style, facial hair, glasses, outfit details, skin/clothing palette, and body build.
 
-**Acting controls:** poses `arms-crossed`, `hands-on-hips`, `thinking`, and `presenting`, alongside the original `idle`, `walk`, `point`, and `react` actions.
+**Acting controls:** poses `arms-crossed`, `hands-on-hips`, `thinking`, and `presenting`, alongside `idle`, `walk`, `run`, `sit`, `point`, and `react` actions. Hand drawings support `dot`, `open`, `fist`, and `point`. A manual `heldProp` slot allows Three.js objects to be attached to the character group with a configurable local offset.
 
 **Voice-over timing:** `characterTimeline.ts` maps inclusive-start / exclusive-end frame cues to expression, pose, action, and manual mouth shapes. Mouth shapes (`closed`, `open`, `wide`, `round`) are simple manually keyed viseme-like drawings, not automatic phoneme detection.
 
