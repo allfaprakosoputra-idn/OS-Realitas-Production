@@ -61,7 +61,7 @@ Example:
 - `OSRealitasCharacterActingPortrait`
 - `OSRealitasCharacterActingLandscape`
 
-The demo is a 12-second sequence (four 3-second actions): pickup, two-character handover, sit-down and place. During handover the object follows three ownership phases: attached to the donor before transfer, free in a curved world-space path during transfer, then attached to the receiver after arrival. Contact positions are sampled from the same rig transforms used to render each wrist, rather than authored as fixed scene coordinates. The environment camera timeline is remapped across each action so that the action can use establishing, character, reaction and insert framing within its 3-second duration.
+The demo is a 12-second sequence (four 3-second actions): pickup, two-character handover, sit-down and place. During handover the object follows three ownership phases: attached to the donor before transfer, free in a curved world-space path during transfer, then attached to the receiver after arrival. Contact positions are sampled from the same rig transforms used to render each wrist, rather than authored as fixed scene coordinates. The environment camera timeline is remapped across each action to use an establishing view, character framing and a reaction close-up within its 3-second duration. Single-character action cameras track the actor's authored world position; two-character shots frame the pair together.
 
 ## Render
 
