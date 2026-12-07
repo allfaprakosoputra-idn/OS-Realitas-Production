@@ -3,6 +3,7 @@ import {
   CharacterExpression,
   CharacterMouthShape,
   CharacterPose,
+  CharacterHandPose,
 } from "./paintStickman";
 
 export type CharacterAnimationCue = {
@@ -14,6 +15,7 @@ export type CharacterAnimationCue = {
   expression?: CharacterExpression;
   pose?: CharacterPose;
   mouthShape?: CharacterMouthShape;
+  handPose?: CharacterHandPose;
 };
 
 /**
