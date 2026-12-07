@@ -1,18 +1,23 @@
 import React from "react";
 import {ThreeCanvas} from "@remotion/three";
-import {useCurrentFrame} from "remotion";
+import {useCurrentFrame, useVideoConfig} from "remotion";
 import {EnvironmentGeometry} from "./components/EnvironmentGeometry";
 import {Character2DPlaceholder} from "./components/Character2DPlaceholder";
 
 export const WorldScene: React.FC = () => {
   const frame = useCurrentFrame();
-  const cameraZ = 7 - Math.min(frame / 150, 1) * 0.8;
+  const {width, height, durationInFrames} = useVideoConfig();
+  const isPortrait = height > width;
+  const cameraZ = 7 - Math.min(frame / durationInFrames, 1) * 0.8;
 
   return (
     <ThreeCanvas
-      width={1080}
-      height={1920}
-      camera={{position: [0, 1.1, cameraZ], fov: 42}}
+      width={width}
+      height={height}
+      camera={{
+        position: isPortrait ? [0, 1.1, cameraZ] : [0, 0.65, cameraZ + 0.25],
+        fov: isPortrait ? 42 : 38,
+      }}
       onCreated={({gl}) => {
         gl.setClearColor("#101114", 1);
       }}
