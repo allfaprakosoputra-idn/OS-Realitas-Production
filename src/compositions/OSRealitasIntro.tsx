@@ -1,6 +1,7 @@
 import React from "react";
 import {AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig} from "remotion";
 import {WorldScene} from "../three/WorldScene";
+import {SceneTransition} from "./SceneTransition";
 
 export const OSRealitasIntro: React.FC = () => {
   const frame = useCurrentFrame();
@@ -30,6 +31,7 @@ export const OSRealitasIntro: React.FC = () => {
           MEMBACA<br />DUNIA APA ADANYA.
         </div>
       </AbsoluteFill>
+      <SceneTransition />
     </AbsoluteFill>
   );
 };
