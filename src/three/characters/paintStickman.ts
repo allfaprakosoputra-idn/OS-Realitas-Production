@@ -10,6 +10,13 @@ export type CharacterExpression =
   | "shock"
   | "dazed"
   | "relief";
+export type CharacterHairStyle = "none" | "short" | "side-part" | "messy" | "curly" | "long" | "cap";
+export type CharacterFacialHair = "none" | "stubble" | "mustache" | "beard";
+export type CharacterGlasses = "none" | "round" | "rectangular";
+export type CharacterOutfit = "basic" | "hoodie" | "suit" | "uniform" | "lab-coat";
+export type CharacterView = "front" | "three-quarter" | "side";
+export type CharacterPose = "neutral" | "arms-crossed" | "hands-on-hips" | "thinking" | "presenting";
+export type CharacterMouthShape = "auto" | "closed" | "open" | "wide" | "round";
 
 export type StickmanPaintOptions = {
   frame: number;
@@ -24,6 +31,13 @@ export type StickmanPaintOptions = {
   pantsColor?: string;
   accentColor?: string;
   hairColor?: string;
+  hairStyle?: CharacterHairStyle;
+  facialHair?: CharacterFacialHair;
+  glasses?: CharacterGlasses;
+  outfit?: CharacterOutfit;
+  view?: CharacterView;
+  pose?: CharacterPose;
+  mouthShape?: CharacterMouthShape;
 };
 
 type Point = [number, number];
@@ -286,16 +300,18 @@ const drawFace = (
   facing: -1 | 0 | 1,
   seed: number,
   frame: number,
+  view: CharacterView = "front",
 ) => {
   const unit = headWidth / 100;
   const featureCenter = cx + facing * 7 * unit;
-  const eyeSpread = expression === "shock" ? 12 : 13;
+  const eyeSpread = expression === "shock" ? 12 : view === "three-quarter" ? 11.5 : 13;
   const eyeY = cy;
   const blinkPhase = (frame + Math.floor(random01(seed, 82) * 17)) % 48;
   const blink = blinkPhase >= 42 ? (blinkPhase === 42 || blinkPhase === 45 ? 0.5 : 1) : 0;
   const lineWidth = 3.8 * unit;
 
-  for (const side of [-1, 1] as const) {
+  const eyeSides: Array<-1 | 1> = view === "side" ? [facing === -1 ? -1 : 1] : [-1, 1];
+  for (const side of eyeSides) {
     const x = featureCenter + side * eyeSpread * unit;
     if (expression === "shock") {
       context.beginPath();
@@ -407,6 +423,236 @@ const drawArm = (
   drawDot(context, hand[0], hand[1], width * 1.05, INK);
 };
 
+const drawHair = (
+  context: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  a: number,
+  b: number,
+  style: CharacterHairStyle,
+  color: string,
+  facing: -1 | 0 | 1,
+) => {
+  if (style === "none") return;
+  context.save();
+  context.fillStyle = color;
+  context.strokeStyle = INK;
+  context.lineWidth = 3.2;
+  context.lineJoin = "round";
+  context.lineCap = "round";
+
+  if (style === "curly") {
+    const curls = [-0.72, -0.46, -0.18, 0.12, 0.42, 0.7];
+    for (let i = 0; i < curls.length; i++) {
+      const x = cx + curls[i] * a;
+      const y = cy - b * (0.69 + (i % 2) * 0.1);
+      context.beginPath();
+      context.arc(x, y, a * 0.2, Math.PI, Math.PI * 2);
+      context.lineTo(x + a * 0.2, y + a * 0.08);
+      context.arc(x, y, a * 0.2, 0, Math.PI, true);
+      context.closePath();
+      context.fill();
+      context.stroke();
+    }
+  } else if (style === "cap") {
+    context.beginPath();
+    context.moveTo(cx - a * 0.86, cy - b * 0.38);
+    context.quadraticCurveTo(cx - a * 0.72, cy - b * 1.15, cx + a * 0.18, cy - b * 0.96);
+    context.quadraticCurveTo(cx + a * 0.83, cy - b * 0.82, cx + a * 0.88, cy - b * 0.36);
+    context.quadraticCurveTo(cx + a * 0.2, cy - b * 0.5, cx - a * 0.86, cy - b * 0.38);
+    context.fill();
+    context.stroke();
+    context.beginPath();
+    context.moveTo(cx - a * 0.18, cy - b * 0.5);
+    context.quadraticCurveTo(cx + a * 0.62, cy - b * 0.49, cx + a * 1.06, cy - b * 0.28);
+    context.stroke();
+  } else {
+    context.beginPath();
+    context.moveTo(cx - a * 0.96, cy - b * 0.24);
+    context.quadraticCurveTo(cx - a * 0.86, cy - b * 1.06, cx - a * 0.16, cy - b * 0.98);
+    context.quadraticCurveTo(cx + a * 0.58, cy - b * 1.12, cx + a * 0.94, cy - b * 0.34);
+    if (style === "messy") {
+      context.lineTo(cx + a * 0.58, cy - b * 0.47);
+      context.lineTo(cx + a * 0.37, cy - b * 0.69);
+      context.lineTo(cx + a * 0.06, cy - b * 0.48);
+      context.lineTo(cx - a * 0.16, cy - b * 0.72);
+      context.lineTo(cx - a * 0.42, cy - b * 0.48);
+    } else if (style === "side-part") {
+      context.quadraticCurveTo(cx + a * 0.08, cy - b * 0.5, cx - a * 0.28, cy - b * 0.64);
+      context.quadraticCurveTo(cx - a * 0.52, cy - b * 0.55, cx - a * 0.96, cy - b * 0.24);
+    } else {
+      context.quadraticCurveTo(cx + a * 0.34, cy - b * 0.55, cx - a * 0.22, cy - b * 0.61);
+      context.quadraticCurveTo(cx - a * 0.62, cy - b * 0.53, cx - a * 0.96, cy - b * 0.24);
+    }
+    context.closePath();
+    context.fill();
+    context.stroke();
+
+    if (style === "long") {
+      const side = facing === 0 ? 1 : facing;
+      context.beginPath();
+      context.moveTo(cx + side * a * 0.78, cy - b * 0.48);
+      context.quadraticCurveTo(cx + side * a * 1.02, cy + b * 0.05, cx + side * a * 0.72, cy + b * 0.54);
+      context.stroke();
+    } else if (style === "side-part") {
+      context.beginPath();
+      context.moveTo(cx + a * 0.08, cy - b * 0.94);
+      context.quadraticCurveTo(cx + a * 0.34, cy - b * 0.72, cx + a * 0.52, cy - b * 0.5);
+      context.stroke();
+    }
+  }
+  context.restore();
+};
+
+const drawFacialHair = (
+  context: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  headWidth: number,
+  style: CharacterFacialHair,
+  color: string,
+) => {
+  if (style === "none") return;
+  const unit = headWidth / 100;
+  context.save();
+  context.fillStyle = color;
+  context.strokeStyle = INK;
+  context.lineWidth = 2.2 * unit;
+  if (style === "mustache") {
+    context.beginPath();
+    context.moveTo(cx, cy + 27 * unit);
+    context.bezierCurveTo(cx - 8 * unit, cy + 20 * unit, cx - 22 * unit, cy + 24 * unit, cx - 22 * unit, cy + 31 * unit);
+    context.bezierCurveTo(cx - 15 * unit, cy + 39 * unit, cx - 6 * unit, cy + 35 * unit, cx, cy + 31 * unit);
+    context.bezierCurveTo(cx + 6 * unit, cy + 35 * unit, cx + 15 * unit, cy + 39 * unit, cx + 22 * unit, cy + 31 * unit);
+    context.bezierCurveTo(cx + 22 * unit, cy + 24 * unit, cx + 8 * unit, cy + 20 * unit, cx, cy + 27 * unit);
+    context.fill();
+    context.stroke();
+  } else if (style === "beard") {
+    context.beginPath();
+    context.moveTo(cx - 0.47 * headWidth, cy + 0.46 * headWidth);
+    context.quadraticCurveTo(cx - 0.42 * headWidth, cy + 0.72 * headWidth, cx, cy + 0.78 * headWidth);
+    context.quadraticCurveTo(cx + 0.42 * headWidth, cy + 0.72 * headWidth, cx + 0.47 * headWidth, cy + 0.46 * headWidth);
+    context.quadraticCurveTo(cx + 0.22 * headWidth, cy + 0.59 * headWidth, cx, cy + 0.55 * headWidth);
+    context.quadraticCurveTo(cx - 0.22 * headWidth, cy + 0.59 * headWidth, cx - 0.47 * headWidth, cy + 0.46 * headWidth);
+    context.closePath();
+    context.fill();
+    context.stroke();
+  } else {
+    for (let row = 0; row < 3; row++) {
+      for (let col = -4; col <= 4; col++) {
+        if ((row + col) % 2 === 0) {
+          drawDot(context, cx + col * 5.4 * unit, cy + (30 + row * 8) * unit, 1.35 * unit, color);
+        }
+      }
+    }
+  }
+  context.restore();
+};
+
+const drawGlasses = (
+  context: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  headWidth: number,
+  style: CharacterGlasses,
+  view: CharacterView,
+  facing: -1 | 0 | 1,
+) => {
+  if (style === "none") return;
+  const unit = headWidth / 100;
+  const spread = view === "three-quarter" ? 11.5 : 13;
+  const sides: Array<-1 | 1> = view === "side" ? [facing === -1 ? -1 : 1] : [-1, 1];
+  context.save();
+  context.strokeStyle = INK;
+  context.lineWidth = 3.2 * unit;
+  context.fillStyle = "rgba(255,255,255,0.05)";
+  for (const side of sides) {
+    const x = cx + facing * 7 * unit + side * spread * unit;
+    context.beginPath();
+    if (style === "round") {
+      context.ellipse(x, cy, 9.3 * unit, 8.2 * unit, 0, 0, Math.PI * 2);
+    } else {
+      context.roundRect(x - 10 * unit, cy - 7.8 * unit, 20 * unit, 15.6 * unit, 3 * unit);
+    }
+    context.fill();
+    context.stroke();
+  }
+  if (view !== "side") {
+    context.beginPath();
+    context.moveTo(cx + facing * 7 * unit - 3.5 * unit, cy);
+    context.lineTo(cx + facing * 7 * unit + 3.5 * unit, cy);
+    context.stroke();
+  }
+  context.restore();
+};
+
+const drawOutfitDetails = (
+  context: CanvasRenderingContext2D,
+  cx: number,
+  chin: number,
+  headHeight: number,
+  torsoRadius: number,
+  unit: number,
+  outfit: CharacterOutfit,
+  accent: string,
+  jacket: string,
+  facing: -1 | 0 | 1,
+) => {
+  const left = cx - torsoRadius * 0.62;
+  const right = cx + torsoRadius * 0.62;
+  const top = chin + headHeight * 0.1;
+  context.save();
+  context.strokeStyle = mixColor(accent, INK, 0.28);
+  context.fillStyle = accent;
+  context.lineWidth = 2.2 * unit;
+  if (outfit === "suit" || outfit === "lab-coat") {
+    context.beginPath();
+    context.moveTo(cx - 4 * unit, top);
+    context.lineTo(cx - 0.2 * torsoRadius, top + 0.48 * headHeight);
+    context.lineTo(left + 4 * unit, top + 1.1 * headHeight);
+    context.lineTo(left + 0.08 * torsoRadius, top + 0.12 * headHeight);
+    context.closePath();
+    context.fill();
+    context.stroke();
+    context.beginPath();
+    context.moveTo(cx + 4 * unit, top);
+    context.lineTo(cx + 0.2 * torsoRadius, top + 0.48 * headHeight);
+    context.lineTo(right - 4 * unit, top + 1.1 * headHeight);
+    context.lineTo(right - 0.08 * torsoRadius, top + 0.12 * headHeight);
+    context.closePath();
+    context.fill();
+    context.stroke();
+    if (outfit === "suit") {
+      context.fillStyle = mixColor(accent, jacket, 0.18);
+      context.beginPath();
+      context.moveTo(cx - 5 * unit, top + 0.12 * headHeight);
+      context.lineTo(cx + 5 * unit, top + 0.12 * headHeight);
+      context.lineTo(cx + 2 * unit, top + 0.82 * headHeight);
+      context.lineTo(cx, top + 1.04 * headHeight);
+      context.lineTo(cx - 2 * unit, top + 0.82 * headHeight);
+      context.closePath();
+      context.fill();
+    }
+  } else if (outfit === "hoodie") {
+    context.beginPath();
+    context.moveTo(cx - 0.25 * torsoRadius, top + 0.06 * headHeight);
+    context.quadraticCurveTo(cx, top - 0.2 * headHeight, cx + 0.25 * torsoRadius, top + 0.06 * headHeight);
+    context.stroke();
+    for (const side of [-1, 1]) {
+      drawStroke(context, [[cx + side * 7 * unit, top + 0.12 * headHeight], [cx + side * 10 * unit, top + 0.54 * headHeight]], 2.2 * unit, accent);
+    }
+    context.beginPath();
+    context.moveTo(cx - 0.38 * torsoRadius, top + 0.82 * headHeight);
+    context.lineTo(cx + 0.38 * torsoRadius, top + 0.82 * headHeight);
+    context.stroke();
+  } else if (outfit === "uniform") {
+    drawStroke(context, [[left, top + 0.13 * headHeight], [left + 0.22 * torsoRadius, top + 0.31 * headHeight]], 4 * unit, accent);
+    drawStroke(context, [[right, top + 0.13 * headHeight], [right - 0.22 * torsoRadius, top + 0.31 * headHeight]], 4 * unit, accent);
+    context.strokeRect(cx + 0.28 * torsoRadius, top + 0.35 * headHeight, 0.2 * torsoRadius, 0.2 * headHeight);
+  }
+  context.restore();
+};
+
 export const drawStickman = (
   canvas: HTMLCanvasElement,
   options: StickmanPaintOptions,
@@ -423,7 +669,13 @@ export const drawStickman = (
   const jacket = options.jacketColor ?? "#f2eee6";
   const pants = options.pantsColor ?? "#3d4440";
   const accent = options.accentColor ?? "#d9ad42";
-  const hair = options.hairColor;
+  const hair = options.hairColor ?? "#4b342f";
+  const hairStyle = options.hairStyle ?? (options.hairColor ? "short" : "none");
+  const facialHair = options.facialHair ?? "none";
+  const glasses = options.glasses ?? "none";
+  const outfit = options.outfit ?? "basic";
+  const view = options.view ?? "front";
+  const pose = options.pose ?? "neutral";
   const light = options.lightAngle ?? (-3 * Math.PI) / 4;
 
   context.clearRect(0, 0, W, H);
@@ -514,7 +766,7 @@ export const drawStickman = (
       chin + 0.92 * headHeight - Math.abs(swing) * 0.5,
     ];
 
-    if (action !== "point" && action !== "react") {
+    if (action !== "point" && action !== "react" && pose === "neutral") {
       drawArm(context, shoulder, elbow, hand, 5.2 * unit, armColor);
     }
   }
@@ -541,49 +793,51 @@ export const drawStickman = (
     0.18,
   );
 
-  // Clothing stays simple: four buttons and one narrow accent detail.
-  for (let i = 0; i < 4; i++) {
-    drawDot(
-      context,
-      torsoCenterX + 2 * unit * facing,
-      chin + 0.12 * headHeight + i * 0.2 * headHeight,
-      2.2 * unit,
-      accent,
-    );
+  // Clothing detail is a separate layer, so one body silhouette supports several wardrobes.
+  drawOutfitDetails(context, torsoCenterX, chin, headHeight, torsoRadius, unit, outfit, accent, jacket, facing);
+  if (outfit === "basic" || outfit === "uniform") {
+    for (let i = 0; i < 4; i++) {
+      drawDot(context, torsoCenterX + 2 * unit * facing, chin + 0.12 * headHeight + i * 0.2 * headHeight, 2.2 * unit, accent);
+    }
+    drawStroke(context, [[torsoCenterX - 0.55 * torsoRadius, chin + 0.1 * headHeight], [torsoCenterX + 0.55 * torsoRadius, chin + 0.1 * headHeight]], 1.8 * unit, mixColor(accent, jacket, 0.18));
   }
-  drawStroke(
-    context,
-    [
-      [torsoCenterX - 0.55 * torsoRadius, chin + 0.1 * headHeight],
-      [torsoCenterX + 0.55 * torsoRadius, chin + 0.1 * headHeight],
-    ],
-    1.8 * unit,
-    mixColor(accent, jacket, 0.18),
-  );
   drawInkRing(context, torsoPoints, outlineWidth, thickAngle);
 
-  // Point/reaction gestures are foreground arms, drawn after the torso.
-  if (action === "point") {
+  // Foreground gesture library. All joint positions are evaluated from the current frame.
+  if (action === "point" || pose === "presenting") {
     const side = facing || 1;
-    drawArm(
-      context,
+    drawArm(context,
       [torsoCenterX + side * 0.85 * torsoRadius, chin + 0.12 * headHeight],
       [torsoCenterX + side * 1.35 * torsoRadius, chin - 0.12 * headHeight],
       [torsoCenterX + side * 1.9 * torsoRadius, chin - 0.58 * headHeight],
-      5.2 * unit,
-      armColor,
-    );
+      5.2 * unit, armColor);
   } else if (action === "react") {
     for (const side of [-1, 1] as const) {
-      drawArm(
-        context,
+      drawArm(context,
         [torsoCenterX + side * 0.85 * torsoRadius, chin + 0.12 * headHeight],
         [torsoCenterX + side * 1.18 * torsoRadius, chin - 0.15 * headHeight],
         [torsoCenterX + side * 1.4 * torsoRadius, chin - 0.58 * headHeight],
-        5.2 * unit,
-        armColor,
-      );
+        5.2 * unit, armColor);
     }
+  } else if (pose === "arms-crossed") {
+    drawStroke(context, [[torsoCenterX - 0.75 * torsoRadius, chin + 0.28 * headHeight], [torsoCenterX + 0.68 * torsoRadius, chin + 0.62 * headHeight]], 6 * unit, armColor);
+    drawStroke(context, [[torsoCenterX + 0.75 * torsoRadius, chin + 0.28 * headHeight], [torsoCenterX - 0.68 * torsoRadius, chin + 0.72 * headHeight]], 6 * unit, armColor);
+    drawDot(context, torsoCenterX - 0.68 * torsoRadius, chin + 0.72 * headHeight, 5.5 * unit, INK);
+    drawDot(context, torsoCenterX + 0.68 * torsoRadius, chin + 0.62 * headHeight, 5.5 * unit, INK);
+  } else if (pose === "hands-on-hips") {
+    for (const side of [-1, 1] as const) {
+      drawArm(context,
+        [torsoCenterX + side * 0.85 * torsoRadius, chin + 0.12 * headHeight],
+        [torsoCenterX + side * 1.18 * torsoRadius, chin + 0.42 * headHeight],
+        [torsoCenterX + side * 0.7 * torsoRadius, chin + 0.78 * headHeight],
+        5.2 * unit, armColor);
+    }
+  } else if (pose === "thinking") {
+    drawArm(context,
+      [torsoCenterX + 0.78 * torsoRadius, chin + 0.12 * headHeight],
+      [torsoCenterX + 1.05 * torsoRadius, chin + 0.18 * headHeight],
+      [300 + 0.28 * headWidth, headCenterY + 0.28 * headHeight],
+      5.2 * unit, armColor);
   }
 
   // Head is tilted a few degrees per character; face details turn with the skull.
@@ -605,28 +859,33 @@ export const drawStickman = (
   );
   drawInkRing(context, headPoints, outlineWidth, thickAngle - headTilt);
 
-  if (hair) {
-    const hairPoints = headPoints.filter((point) => point[1] < headCenterY - head.b * 0.35);
-    if (hairPoints.length > 3) {
-      tracePath(context, hairPoints);
-      context.closePath();
-      context.fillStyle = hair;
+  drawHair(context, 300, headCenterY, head.a, head.b, hairStyle, hair, facing);
+  drawFace(context, 300, headCenterY, headWidth, expression, facing, seed, options.frame, view);
+  if (options.mouthShape && options.mouthShape !== "auto") {
+    const mouthX = 300 + facing * 8 * unit;
+    const mouthY = headCenterY + 20 * unit;
+    context.save();
+    context.fillStyle = MOUTH;
+    context.strokeStyle = INK;
+    context.lineWidth = 2.8 * unit;
+    if (options.mouthShape === "closed") {
+      drawStroke(context, [[mouthX - 6 * unit, mouthY], [mouthX + 6 * unit, mouthY]], 3.5 * unit, INK);
+    } else {
+      context.beginPath();
+      const rx = options.mouthShape === "wide" ? 16 : options.mouthShape === "round" ? 7 : 10;
+      const ry = options.mouthShape === "wide" ? 6 : options.mouthShape === "round" ? 10 : 8;
+      context.ellipse(mouthX, mouthY, rx * unit, ry * unit, 0, 0, Math.PI * 2);
       context.fill();
-      drawStroke(
-        context,
-        [
-          [300 - 0.42 * head.a, headCenterY - 0.6 * head.b],
-          [300 - 0.15 * head.a, headCenterY - 0.95 * head.b],
-          [300 + 0.08 * head.a, headCenterY - 0.82 * head.b],
-          [300 + 0.34 * head.a, headCenterY - 0.9 * head.b],
-        ],
-        4 * unit,
-        INK,
-      );
+      context.stroke();
+      if (options.mouthShape === "wide") {
+        context.fillStyle = WHITE;
+        context.fillRect(mouthX - rx * unit * 0.72, mouthY - 4 * unit, rx * unit * 1.44, 3 * unit);
+      }
     }
+    context.restore();
   }
-
-  drawFace(context, 300, headCenterY, headWidth, expression, facing, seed, options.frame);
+  drawFacialHair(context, 300 + facing * 5 * unit, headCenterY, headWidth, facialHair, hair);
+  drawGlasses(context, 300, headCenterY, headWidth, glasses, view, facing);
   context.restore();
   context.restore();
 };
