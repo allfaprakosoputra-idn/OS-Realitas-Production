@@ -9,7 +9,7 @@ export type Wardrobe =
   | "armor" | "sports" | "mechanic" | "astronaut" | "medieval" | "bartender";
 
 export type CharacterHat =
-  | "none" | "chef" | "captain" | "cowboy" | "cap" | "beanie"
+  | "none" | "chef" | "captain" | "sailor" | "cowboy" | "cap" | "beanie"
   | "helmet" | "hardhat" | "hood" | "crown";
 
 export type CharacterHair = "none" | "short" | "side-part" | "long" | "curly" | "messy" | "bun";
