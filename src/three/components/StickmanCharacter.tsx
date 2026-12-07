@@ -5,15 +5,39 @@ import {
   CharacterAction,
   CharacterBuild,
   CharacterExpression,
+  CharacterFacialHair,
+  CharacterGlasses,
+  CharacterHairStyle,
+  CharacterMouthShape,
+  CharacterOutfit,
+  CharacterPose,
+  CharacterView,
   drawStickman,
 } from "../characters/paintStickman";
+import {
+  CHARACTER_PRESETS,
+  CharacterPresetName,
+} from "../characters/characterPresets";
+import {
+  CharacterAnimationCue,
+  resolveCharacterCue,
+} from "../characters/characterTimeline";
 
 export type StickmanCharacterProps = {
   position?: [number, number, number];
   cameraPosition?: [number, number, number];
+  preset?: CharacterPresetName;
   build?: CharacterBuild;
   action?: CharacterAction;
   expression?: CharacterExpression;
+  pose?: CharacterPose;
+  mouthShape?: CharacterMouthShape;
+  view?: CharacterView;
+  hairStyle?: CharacterHairStyle;
+  facialHair?: CharacterFacialHair;
+  glasses?: CharacterGlasses;
+  outfit?: CharacterOutfit;
+  cues?: CharacterAnimationCue[];
   facing?: -1 | 0 | 1;
   seed?: number;
   skinColor?: string;
@@ -60,15 +84,24 @@ const makeContactShadow = () => {
 export const StickmanCharacter: React.FC<StickmanCharacterProps> = ({
   position = [0, -1.35, 1.2],
   cameraPosition = [0, 1.05, 9.2],
-  build = "adult",
+  preset = "narrator",
+  build,
   action = "idle",
   expression = "neutral",
+  pose = "neutral",
+  mouthShape = "auto",
+  view = "front",
+  hairStyle,
+  facialHair,
+  glasses,
+  outfit,
+  cues = [],
   facing = 1,
   seed = 1,
-  skinColor = "#ffe2c2",
-  jacketColor = "#f2eee6",
-  pantsColor = "#3d4440",
-  accentColor = "#d9ad42",
+  skinColor,
+  jacketColor,
+  pantsColor,
+  accentColor,
   hairColor,
   lightAngle = (-3 * Math.PI) / 4,
   scale = 1,
@@ -105,19 +138,28 @@ export const StickmanCharacter: React.FC<StickmanCharacterProps> = ({
   const contactShadow = useMemo(makeContactShadow, []);
 
   const frame = useCurrentFrame();
+  const style = CHARACTER_PRESETS[preset];
+  const cue = resolveCharacterCue(frame, cues);
 
   drawStickman(canvas, {
     frame,
     seed,
-    build,
-    action,
-    expression,
+    build: build ?? style.build,
+    action: cue?.action ?? action,
+    expression: cue?.expression ?? expression,
+    pose: cue?.pose ?? pose,
+    mouthShape: cue?.mouthShape ?? mouthShape,
+    view,
     facing,
-    skinColor,
-    jacketColor,
-    pantsColor,
-    accentColor,
-    hairColor,
+    skinColor: skinColor ?? style.skinColor,
+    jacketColor: jacketColor ?? style.jacketColor,
+    pantsColor: pantsColor ?? style.pantsColor,
+    accentColor: accentColor ?? style.accentColor,
+    hairColor: hairColor ?? style.hairColor,
+    hairStyle: hairStyle ?? style.hairStyle,
+    facialHair: facialHair ?? style.facialHair,
+    glasses: glasses ?? style.glasses,
+    outfit: outfit ?? style.outfit,
     lightAngle,
   });
   texture.needsUpdate = true;
