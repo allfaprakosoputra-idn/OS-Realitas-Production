@@ -279,10 +279,10 @@ export const WesternTownEnvironment3D: React.FC<{frame: number; isPortrait: bool
       ))}
 
       {/* Repeating storefronts form a continuous main street. */}
-      <Storefront position={[-6.3 * sideScale, 0, -3.6]} width={4.6} height={6.1} wall="#77362e" trim="#3d2929" sign="GENERAL STORE" variant={0} />
-      <Storefront position={[-6.2 * sideScale, 0, -10.7]} width={4.1} height={5.25} wall="#6b5140" trim="#3b302b" sign="HOTEL" variant={1} />
-      <Storefront position={[6.35 * sideScale, 0, -4.6]} width={4.5} height={6.0} wall="#8a684b" trim="#47332a" sign="SALOON" variant={2} />
-      <Storefront position={[6.2 * sideScale, 0, -11.5]} width={4.2} height={5.4} wall="#72564b" trim="#3b2929" sign="SHERIFF" variant={3} />
+      <Storefront position={[-4.95 * sideScale, 0, -3.6]} width={5.1} height={6.1} wall="#77362e" trim="#3d2929" sign="GENERAL STORE" variant={0} />
+      <Storefront position={[-5.05 * sideScale, 0, -10.7]} width={4.65} height={5.25} wall="#6b5140" trim="#3b302b" sign="HOTEL" variant={1} />
+      <Storefront position={[4.95 * sideScale, 0, -4.6]} width={5.1} height={6.0} wall="#8a684b" trim="#47332a" sign="SALOON" variant={2} />
+      <Storefront position={[5.05 * sideScale, 0, -11.5]} width={4.65} height={5.4} wall="#72564b" trim="#3b2929" sign="SHERIFF" variant={3} />
 
       {/* Telegraph poles and sagging overhead wires on the right sidewalk. */}
       {poles.map((z) => <TelegraphPole key={z} position={[4.75, 0, z]} />)}
