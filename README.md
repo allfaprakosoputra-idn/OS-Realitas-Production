@@ -16,15 +16,13 @@ Keduanya menggunakan 30 fps. Ukuran `ThreeCanvas` mengikuti ukuran composition s
 - Remotion: komposisi, timeline berbasis frame, dan rendering MP4.
 - Three.js + React Three Fiber: lingkungan 3D.
 - Karakter 2D: layer/plane di dalam dunia 3D.
-- GSAP: animasi lanjutan yang harus disinkronkan dengan timeline Remotion.
+- GSAP: tersedia untuk animasi lanjutan; animasi yang masuk ke hasil Remotion harus tetap deterministik terhadap frame.
 
-## Persyaratan
+## Persyaratan dan setup
 
 - Node.js 22 LTS
 - npm
 - Git
-
-## Setup lokal
 
 ```bash
 npm install
@@ -37,40 +35,39 @@ Jalankan pemeriksaan teknis:
 npm run validate
 ```
 
-Perintah tersebut menjalankan TypeScript check dan memeriksa apakah dua composition dapat ditemukan oleh Remotion.
-
-## Render video
-
-Portrait:
+## Render
 
 ```bash
 npm run render:portrait
-```
-
-Landscape:
-
-```bash
 npm run render:landscape
 ```
 
 Output tersimpan di folder `out/`.
 
-## Aturan animasi Three.js di Remotion
+## Scene Engine v1
 
-Semua gerakan scene wajib diturunkan dari `useCurrentFrame()` atau nilai frame yang diteruskan sebagai props. Jangan gunakan `useFrame()` dari React Three Fiber untuk animasi di dalam `ThreeCanvas`, karena preview dan rendering harus dapat di-scrub dan menghasilkan frame yang deterministik.
+- `CinematicCameraRig`: jalur kamera berbasis frame, framing portrait/landscape, dan gerak push-in halus.
+- `LightingRig`: ambient, key light, serta aksen kuning dan biru.
+- `EnvironmentGenerator`: lingkungan geometris modular dengan susunan deterministik.
+- `ParallaxLayer`: pergeseran halus berbeda untuk lapisan kedalaman.
+- `SceneTransition`: fade in/fade out yang mengikuti timeline Remotion.
+
+## Aturan animasi
+
+Gunakan `useCurrentFrame()` dan turunkan seluruh transform dari nomor frame. `@remotion/three` secara khusus mensinkronkan `ThreeCanvas` dengan timeline Remotion; karena itu jangan gunakan `useFrame()` untuk animasi dalam composition. Animasi berbasis CSS, timer, atau timeline imperatif yang tidak disinkronkan tidak boleh mengendalikan hasil render.
 
 ## Struktur
 
-- `src/compositions`: komposisi video Remotion.
-- `src/three`: scene dan integrasi Three.js.
-- `src/three/components`: komponen environment dan karakter.
+- `src/compositions`: komposisi video dan transisi.
+- `src/three/components`: kamera, lighting, environment, parallax, karakter.
+- `src/three`: orkestrasi scene 3D.
 - `src/scenes`: scene reusable tingkat produksi.
 - `src/animations`: helper animasi berbasis frame.
 - `public/assets/characters`: aset karakter.
-- `public/assets/environments`: aset latar/lingkungan.
+- `public/assets/environments`: aset lingkungan.
 - `public/assets/audio`: voice-over dan audio.
 - `public/assets/models`: model 3D.
 
 ## Status
 
-Fondasi awal menggunakan scene geometris dan karakter placeholder. Dependensi dan pemeriksaan otomatis telah disiapkan, tetapi rendering MP4 tetap perlu diuji pada mesin lokal sebelum engine dinyatakan siap produksi.
+Scene Engine v1 telah disiapkan dengan scene geometris dan karakter placeholder. Pipeline GitHub Actions memvalidasi TypeScript, menemukan composition Remotion, dan melakukan smoke render portrait serta landscape. Perubahan berikutnya adalah mengganti placeholder karakter dan mengembangkan environment sesuai storyboard tiap video.
