@@ -1,4 +1,5 @@
 import React from "react";
+import * as THREE from "three";
 import {ThreeCanvas} from "@remotion/three";
 import {useCurrentFrame, useVideoConfig} from "remotion";
 import {
@@ -7,7 +8,7 @@ import {
 } from "./components/CinematicCameraRig";
 import {EnvironmentGenerator} from "./components/EnvironmentGenerator";
 import {LightingRig} from "./components/LightingRig";
-import {Character2DPlaceholder} from "./components/Character2DPlaceholder";
+import {StickmanCharacter} from "./components/StickmanCharacter";
 
 type WorldSceneProps = {
   cameraMotion?: CameraMotionPreset;
@@ -36,11 +37,28 @@ export const WorldScene: React.FC<WorldSceneProps> = ({
       height={height}
       camera={camera}
       style={{backgroundColor: "#101114"}}
+      onCreated={({gl}) => {
+        gl.shadowMap.enabled = true;
+        gl.shadowMap.type = THREE.PCFSoftShadowMap;
+      }}
     >
       <fog attach="fog" args={["#101114", 13, 30]} />
       <LightingRig />
       <EnvironmentGenerator frame={frame} isPortrait={isPortrait} />
-      <Character2DPlaceholder frame={frame} />
+      <StickmanCharacter
+        position={[0, -1.35, 1.2]}
+        cameraPosition={camera.position}
+        build="adult"
+        action="walk"
+        expression="neutral"
+        facing={1}
+        seed={11}
+        skinColor="#ffe2c2"
+        jacketColor="#f2eee6"
+        pantsColor="#3d4440"
+        accentColor="#d9ad42"
+        hairColor="#4b342f"
+      />
     </ThreeCanvas>
   );
 };
