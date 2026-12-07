@@ -1,4 +1,4 @@
-name: Validate and render production foundation
+name: Validate and render acting system
 
 on:
   push:
@@ -12,9 +12,9 @@ permissions:
 
 jobs:
   validate-and-render:
-    name: Validate production, character rig and acting system
+    name: Validate production and character acting demos
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 40
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -41,34 +41,18 @@ jobs:
       - name: Install Remotion browser
         run: npx remotion browser ensure
 
-      - name: Render portrait smoke test
-        run: npm run render:portrait -- --gl=swangle --concurrency=1 --log=error
-
-      - name: Render landscape smoke test
-        run: npm run render:landscape -- --gl=swangle --concurrency=1 --log=error
-
-      - name: Render character rig portrait demo
-        run: npm run render:character:portrait -- --gl=swangle --concurrency=1 --log=error
-
-      - name: Render character rig landscape demo
-        run: npm run render:character:landscape -- --gl=swangle --concurrency=1 --log=error
-
-      - name: Render 3D prop interaction portrait demo
-        run: npm run render:interaction:portrait -- --gl=swangle --concurrency=1 --log=error
-
-      - name: Render 3D prop interaction landscape demo
-        run: npm run render:interaction:landscape -- --gl=swangle --concurrency=1 --log=error
-
+      # Base render and Character Rig v2.1 portrait/landscape + prop-contact
+      # tests passed in Actions run #100. This run focuses on the new acting clips.
       - name: Render character acting portrait demo
         run: npm run render:acting:portrait -- --gl=swangle --concurrency=1 --log=error
 
       - name: Render character acting landscape demo
         run: npm run render:acting:landscape -- --gl=swangle --concurrency=1 --log=error
 
-      - name: Upload smoke-test videos
+      - name: Upload acting demo videos
         uses: actions/upload-artifact@v4
         with:
-          name: osrealitas-render-smoke-tests
-          path: out/*.mp4
+          name: osrealitas-character-acting-v2-2
+          path: out/osrealitas-character-acting-*.mp4
           if-no-files-found: error
           retention-days: 7

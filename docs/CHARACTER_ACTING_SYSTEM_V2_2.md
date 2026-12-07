@@ -61,7 +61,7 @@ Example:
 - `OSRealitasCharacterActingPortrait`
 - `OSRealitasCharacterActingLandscape`
 
-The demo includes pickup, two-character handover and sit-down clips.
+The demo includes pickup, two-character handover and sit-down clips. During handover the object follows three ownership phases: attached to the donor before transfer, free in a curved world-space path during transfer, then attached to the receiver after arrival. The transfer start/end coordinates are aligned with the two wrist anchors for the current front-facing character view.
 
 ## Render
 
@@ -74,4 +74,4 @@ npm run render:acting:landscape
 
 ## Limitations
 
-This is a reusable rigid-cutout acting timeline, not a full inverse-kinematics solver. Prop trajectories are authored in scene coordinates; hand-to-object alignment still needs per-prop contact offsets and visual review. The current mouth-open cycle is a simple expression swap, not phoneme-level audio lip-sync. Sitting motion is a stylized pose interpolation, not collision-aware chair contact.
+This is a reusable rigid-cutout acting timeline, not a full inverse-kinematics solver. Prop trajectories are authored in scene coordinates; hand-to-object alignment still needs per-prop contact offsets and visual review. The current mouth-open cycle is a simple expression swap, not phoneme-level audio lip-sync. Handover prop ownership is staged using frame ranges rather than a physics joint or continuous inverse-kinematics constraint. Sitting motion is a stylized pose interpolation, not collision-aware chair contact.

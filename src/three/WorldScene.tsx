@@ -108,6 +108,8 @@ const AnimatedTransferProp:React.FC<{config:TransferPropConfig}> = ({config}) =>
   const duration=Math.max(1,config.durationInFrames??45);
   const raw=Math.max(0,Math.min(1,(frame-start)/duration));
   const progress=raw*raw*(3-2*raw);
+  const finished=frame>=start+duration;
+  if(frame<start || finished) return null;
   const position:[number,number,number]=[
     config.from[0]+(config.to[0]-config.from[0])*progress,
     config.from[1]+(config.to[1]-config.from[1])*progress
@@ -242,7 +244,13 @@ export const WorldScene:React.FC<Props> = ({
   })() : baseCamera;
   const preset=characterPreset??kit.defaultCharacter;
   const resolvedWardrobe=wardrobe??kit.defaultWardrobe;
+  const transferStart=transferProp?.startFrame??0;
+  const transferDuration=Math.max(1,transferProp?.durationInFrames??45);
+  const transferFinished=Boolean(transferProp && frame>=transferStart+transferDuration);
+  const transferInFlight=Boolean(transferProp && frame>=transferStart && !transferFinished);
   const held=transferProp ? undefined : (heldPropKind??heldPropFor(environment));
+  const donorTransferProp=Boolean(transferProp && frame<transferStart);
+  const receiverTransferProp=Boolean(transferProp && transferFinished);
   const primaryPosition=characterPosition??(secondaryCharacter?[-1.05,0,1.4] as [number,number,number]:[0,0,1.4] as [number,number,number]);
   const resolvedAction=action??(frame>=58&&frame<86?"offer":frame>=100&&frame<122?"point":"idle");
   const resolvedExpression=expression==="deadpan" && frame>=58 && frame<86 ? "friendly" : expression;
@@ -296,7 +304,7 @@ export const WorldScene:React.FC<Props> = ({
             scale={propScaleFor(heldPropKind)}
           />
         ) : null}
-      {transferProp ? <AnimatedTransferProp config={transferProp}/> : null}
+      {transferProp && transferInFlight ? <AnimatedTransferProp config={transferProp}/> : null}
       {characterMode==="layered-rig" ? (
         <LayeredCharacterRig3D
           position={primaryPosition}
@@ -311,7 +319,11 @@ export const WorldScene:React.FC<Props> = ({
           hair={hair ? (hair==="none"?"":`hair/${hair.replace("-","_")}`) : undefined}
           handPose={handPose??(held?"grip":"dot")}
           propHand={propHand}
-          heldProp={held?<HeldProp kind={held}/>:undefined}
+          heldProp={held
+            ? <HeldProp kind={held}/>
+            : donorTransferProp && transferProp
+              ? <HeldProp kind={transferProp.kind} scale={transferProp.scale??propScaleFor(transferProp.kind)}/>
+              : undefined}
           heldPropOffset={held?propOffsetFor(held):undefined}
           seed={11}
           scale={1}
@@ -348,6 +360,9 @@ export const WorldScene:React.FC<Props> = ({
           facialHair={secondaryCharacter.facialHair}
           handPose={secondaryCharacter.handPose??"open"}
           propHand={secondaryCharacter.propHand??"left"}
+          heldProp={receiverTransferProp && transferProp
+            ? <HeldProp kind={transferProp.kind} scale={transferProp.scale??propScaleFor(transferProp.kind)}/>
+            : undefined}
           seed={17}
           scale={1}
         />
