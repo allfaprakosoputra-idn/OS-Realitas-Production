@@ -309,6 +309,18 @@ export const WorldScene:React.FC<Props> = ({
       rotation:[adjusted.rotation.x,adjusted.rotation.y,adjusted.rotation.z] as [number,number,number],
       fov:adjusted.fov,
     };
+  })() : actingClip ? (() => {
+    const adjusted=new THREE.PerspectiveCamera(baseCamera.fov,width/height,0.1,140);
+    const oldTarget=new THREE.Vector3(...baseCamera.shot.target);
+    const actionTarget=new THREE.Vector3(primaryPosition[0],1.55,primaryPosition[2]);
+    adjusted.position.set(...baseCamera.position).sub(oldTarget).add(actionTarget);
+    adjusted.lookAt(actionTarget);
+    return {
+      ...baseCamera,
+      position:[adjusted.position.x,adjusted.position.y,adjusted.position.z] as [number,number,number],
+      rotation:[adjusted.rotation.x,adjusted.rotation.y,adjusted.rotation.z] as [number,number,number],
+      fov:adjusted.fov,
+    };
   })() : baseCamera;
   const preset=characterPreset??kit.defaultCharacter;
   const resolvedWardrobe=wardrobe??kit.defaultWardrobe;
