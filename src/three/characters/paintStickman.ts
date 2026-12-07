@@ -613,7 +613,6 @@ const drawOutfitDetails = (
   outfit: CharacterOutfit,
   accent: string,
   jacket: string,
-  facing: -1 | 0 | 1,
 ) => {
   const left = cx - torsoRadius * 0.62;
   const right = cx + torsoRadius * 0.62;
@@ -811,7 +810,7 @@ export const drawStickman = (
   );
 
   // Clothing detail is a separate layer, so one body silhouette supports several wardrobes.
-  drawOutfitDetails(context, torsoCenterX, chin, headHeight, torsoRadius, unit, outfit, accent, jacket, facing);
+  drawOutfitDetails(context, torsoCenterX, chin, headHeight, torsoRadius, unit, outfit, accent, jacket);
   if (outfit === "basic" || outfit === "uniform") {
     for (let i = 0; i < 4; i++) {
       drawDot(context, torsoCenterX + 2 * unit * facing, chin + 0.12 * headHeight + i * 0.2 * headHeight, 2.2 * unit, accent);
