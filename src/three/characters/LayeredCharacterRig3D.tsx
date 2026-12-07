@@ -37,7 +37,7 @@ type PoseConfig = {
   right_shin: number;
 };
 
-const poses = poseLibrary as Record<string, PoseConfig>;
+const poses = poseLibrary as unknown as Record<string, PoseConfig>;
 const ARTBOARD_SCALE = 3.55 / 1000;
 const ARTBOARD_WIDTH = 600 * ARTBOARD_SCALE;
 const ARTBOARD_HEIGHT = 3.55;
