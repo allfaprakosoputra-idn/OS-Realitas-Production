@@ -121,26 +121,29 @@ const clips: Record<ActingClip, Keyframe[]> = {
 
 const ease = (value: number): number => value * value * (3 - 2 * value);
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
+const copyVector3 = (value: [number, number, number]): [number, number, number] => [
+  value[0],
+  value[1],
+  value[2],
+];
 
 const resolveKeyframes = (keyframes: Keyframe[]) => {
   let accumulated: ActingState = {
     ...neutral,
-    propOffset: [...neutral.propOffset],
+    propOffset: copyVector3(neutral.propOffset),
   };
 
   return keyframes.map((keyframe) => {
     accumulated = {
       ...accumulated,
       ...keyframe.state,
-      propOffset: keyframe.state.propOffset
-        ? [...keyframe.state.propOffset]
-        : [...accumulated.propOffset],
+      propOffset: copyVector3(keyframe.state.propOffset ?? accumulated.propOffset),
     };
     return {
       at: keyframe.at,
       state: {
         ...accumulated,
-        propOffset: [...accumulated.propOffset],
+        propOffset: copyVector3(accumulated.propOffset),
       },
     };
   });
