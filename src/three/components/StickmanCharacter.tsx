@@ -1,5 +1,6 @@
 import React, {useMemo} from "react";
 import * as THREE from "three";
+import {useCurrentFrame} from "remotion";
 import {
   CharacterAction,
   CharacterBuild,
@@ -104,12 +105,7 @@ export const StickmanCharacter: React.FC<StickmanCharacterProps> = ({
 
   const contactShadow = useMemo(makeContactShadow, []);
 
-  const frameContext = React.useContext(
-    requireRemotionFrameContext,
-  );
-
-  // The frame is provided by the parent through this context-free prop below.
-  const frame = frameContext.frame;
+  const frame = useCurrentFrame();
 
   drawStickman(canvas, {
     frame,
@@ -171,5 +167,3 @@ export const StickmanCharacter: React.FC<StickmanCharacterProps> = ({
   );
 };
 
-// React context-free frame bridge is assigned below by the Remotion-aware wrapper.
-const requireRemotionFrameContext = React.createContext({frame: 0});
