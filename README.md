@@ -46,11 +46,35 @@ Output tersimpan di folder `out/`.
 
 ## Scene Engine v1
 
-- `CinematicCameraRig`: jalur kamera berbasis frame, framing portrait/landscape, dan gerak push-in halus.
+- `CinematicCameraRig`: jalur kamera berbasis frame dan preset gerak kamera dinamis.
 - `LightingRig`: ambient, key light, serta aksen kuning dan biru.
 - `EnvironmentGenerator`: lingkungan geometris modular dengan susunan deterministik.
 - `ParallaxLayer`: pergeseran halus berbeda untuk lapisan kedalaman.
 - `SceneTransition`: fade in/fade out yang mengikuti timeline Remotion.
+
+### Dynamic camera movement
+
+Pilih preset kamera pada prop `cameraMotion` di `WorldScene`:
+
+| Preset | Gerakan |
+| --- | --- |
+| `cinematic` | Dolly-in dikombinasikan dengan lateral drift, vertical lift, dan orbit ringan |
+| `dolly-in` | Kamera mendekat ke subjek |
+| `dolly-out` | Kamera menjauh dari subjek |
+| `pan-left` / `pan-right` | Kamera menggeser arah pandang |
+| `truck-left` / `truck-right` | Kamera berpindah lateral |
+| `orbit` | Kamera bergerak melengkung mengitari titik fokus |
+| `crane-up` | Kamera naik secara vertikal |
+| `handheld` | Micro-movement untuk rasa kamera handheld |
+| `static` | Kamera diam |
+
+Intensitas dapat diatur melalui prop `cameraIntensity` (0 sampai 2). Semua lintasan kamera dihitung dari frame Remotion, bukan timer atau state animasi imperatif.
+
+Contoh:
+
+```tsx
+<WorldScene cameraMotion="orbit" cameraIntensity={0.8} />
+```
 
 ## Aturan animasi
 
@@ -70,4 +94,4 @@ Gunakan `useCurrentFrame()` dan turunkan seluruh transform dari nomor frame. `@r
 
 ## Status
 
-Scene Engine v1 telah disiapkan dengan scene geometris dan karakter placeholder. Pipeline GitHub Actions memvalidasi TypeScript, menemukan composition Remotion, dan melakukan smoke render portrait serta landscape. Perubahan berikutnya adalah mengganti placeholder karakter dan mengembangkan environment sesuai storyboard tiap video.
+Scene Engine v1 memiliki preset dynamic camera movement dan environment geometris dengan karakter placeholder. Pipeline GitHub Actions memvalidasi TypeScript, mendeteksi composition Remotion, dan melakukan smoke render portrait serta landscape. Langkah produksi berikutnya adalah mengganti placeholder karakter dan menyusun lintasan kamera berdasarkan storyboard per scene.
