@@ -1,14 +1,12 @@
 import React from "react";
 import {AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig} from "remotion";
 import {WorldScene} from "../three/WorldScene";
-import {resolveWesternShot} from "../three/story/WesternTownShotTimeline";
 import {SceneTransition} from "./SceneTransition";
 
 export const OSRealitasIntro: React.FC = () => {
   const frame = useCurrentFrame();
   const {durationInFrames, width, height} = useVideoConfig();
   const isPortrait = height > width;
-  const shot = resolveWesternShot(frame);
   const opacity = interpolate(frame, [0, 10, durationInFrames - 10, durationInFrames], [0, 1, 1, 0], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
