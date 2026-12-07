@@ -1,6 +1,5 @@
 import React from "react";
 import {StoryProp3D} from "../components/StoryProp3D";
-import {WorldEnvironment} from "../story/WorldKitCatalog";
 
 const Material: React.FC<{color: string; roughness?: number; metalness?: number}> = ({
   color, roughness=0.88, metalness=0,
@@ -155,8 +154,9 @@ const Building: React.FC<{
       const columns=Math.max(2,Math.floor(width/0.6));
       const rows=Math.max(2,Math.floor(height/1.15));
       const x=-width/2+0.4+(i%columns)*(width-0.8)/Math.max(1,columns-1);
-      const y=0.9+Math.floor(i/columns)*1.05;
-      if(y>height-0.35) return null;
+      const row=Math.floor(i/columns);
+      const y=0.9+row*1.05;
+      if(row>=rows || y>height-0.35) return null;
       return <mesh key={i} position={[x,y,1.22]}><boxGeometry args={[0.32,0.55,0.04]}/><Material color={i%3===0?"#f4d99c":"#35546c"} roughness={0.22}/></mesh>;
     })}
     <mesh position={[0,height+0.12,0]}><boxGeometry args={[width+0.12,0.22,2.5]}/><Material color="#42464b"/></mesh>
