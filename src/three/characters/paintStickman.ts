@@ -301,6 +301,7 @@ const drawFace = (
   seed: number,
   frame: number,
   view: CharacterView = "front",
+  mouthShape: CharacterMouthShape = "auto",
 ) => {
   const unit = headWidth / 100;
   const featureCenter = cx + facing * 7 * unit;
@@ -354,7 +355,23 @@ const drawFace = (
   const mouthY = cy + 20 * unit;
   const mouthStroke = expression === "stern" ? "frown" : expression;
 
-  if (mouthStroke === "shock") {
+  if (mouthShape === "closed") {
+    drawStroke(context, [[mouthX - 6 * unit, mouthY], [mouthX + 6 * unit, mouthY]], 3.5 * unit, INK);
+  } else if (mouthShape !== "auto") {
+    context.beginPath();
+    const rx = mouthShape === "wide" ? 16 : mouthShape === "round" ? 7 : 10;
+    const ry = mouthShape === "wide" ? 6 : mouthShape === "round" ? 10 : 8;
+    context.ellipse(mouthX, mouthY, rx * unit, ry * unit, 0, 0, Math.PI * 2);
+    context.fillStyle = MOUTH;
+    context.fill();
+    context.strokeStyle = INK;
+    context.lineWidth = 2.8 * unit;
+    context.stroke();
+    if (mouthShape === "wide") {
+      context.fillStyle = WHITE;
+      context.fillRect(mouthX - rx * unit * 0.72, mouthY - 4 * unit, rx * unit * 1.44, 3 * unit);
+    }
+  } else if (mouthStroke === "shock") {
     context.beginPath();
     context.ellipse(mouthX, mouthY + 2 * unit, 9 * unit, 11 * unit, 0, 0, Math.PI * 2);
     context.fillStyle = MOUTH;
@@ -860,30 +877,7 @@ export const drawStickman = (
   drawInkRing(context, headPoints, outlineWidth, thickAngle - headTilt);
 
   drawHair(context, 300, headCenterY, head.a, head.b, hairStyle, hair, facing);
-  drawFace(context, 300, headCenterY, headWidth, expression, facing, seed, options.frame, view);
-  if (options.mouthShape && options.mouthShape !== "auto") {
-    const mouthX = 300 + facing * 8 * unit;
-    const mouthY = headCenterY + 20 * unit;
-    context.save();
-    context.fillStyle = MOUTH;
-    context.strokeStyle = INK;
-    context.lineWidth = 2.8 * unit;
-    if (options.mouthShape === "closed") {
-      drawStroke(context, [[mouthX - 6 * unit, mouthY], [mouthX + 6 * unit, mouthY]], 3.5 * unit, INK);
-    } else {
-      context.beginPath();
-      const rx = options.mouthShape === "wide" ? 16 : options.mouthShape === "round" ? 7 : 10;
-      const ry = options.mouthShape === "wide" ? 6 : options.mouthShape === "round" ? 10 : 8;
-      context.ellipse(mouthX, mouthY, rx * unit, ry * unit, 0, 0, Math.PI * 2);
-      context.fill();
-      context.stroke();
-      if (options.mouthShape === "wide") {
-        context.fillStyle = WHITE;
-        context.fillRect(mouthX - rx * unit * 0.72, mouthY - 4 * unit, rx * unit * 1.44, 3 * unit);
-      }
-    }
-    context.restore();
-  }
+  drawFace(context, 300, headCenterY, headWidth, expression, facing, seed, options.frame, view, options.mouthShape ?? "auto");
   drawFacialHair(context, 300 + facing * 5 * unit, headCenterY, headWidth, facialHair, hair);
   drawGlasses(context, 300, headCenterY, headWidth, glasses, view, facing);
   context.restore();
