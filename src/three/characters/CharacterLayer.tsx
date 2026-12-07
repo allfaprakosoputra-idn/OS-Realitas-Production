@@ -20,11 +20,7 @@ export type CharacterLayerProps = {
   pivotOverride?: [number, number];
 };
 
-/**
- * Renders one original SVG layer on the shared 600x1000 master artboard.
- * All parts therefore retain the same coordinate system and can be nested
- * inside joint groups without reconstructing cropped-image offsets.
- */
+/** Renders an original or generated SVG on the common 600x1000 artboard. */
 export const CharacterLayer: React.FC<CharacterLayerProps> = ({
   id,
   rotation = 0,
@@ -34,12 +30,13 @@ export const CharacterLayer: React.FC<CharacterLayerProps> = ({
   pivotOverride,
 }) => {
   const asset = assetsById.get(id);
-  if (!asset || !visible) return null;
+  const source = asset?.svg_source ?? `${id}.svg`;
+  const pivot = pivotOverride ?? asset?.pivot?.canvas ?? [300, 500];
+  if (!visible) return null;
 
-  const pivot = pivotOverride ?? asset.pivot?.canvas ?? [300, 500];
   return (
     <Img
-      src={staticFile(`assets/character-rig-v2/${asset.svg_source}`)}
+      src={staticFile(`assets/character-rig-v2/${source}`)}
       style={{
         position: "absolute",
         left: 0,

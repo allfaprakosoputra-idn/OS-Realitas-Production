@@ -18,6 +18,10 @@
     "prerender:character:portrait": "npm run assets:extract",
     "render:character:landscape": "remotion render src/index.ts OSRealitasCharacterRigLandscape out/osrealitas-character-rig-landscape.mp4",
     "prerender:character:landscape": "npm run assets:extract",
+    "render:interaction:portrait": "remotion render src/index.ts OSRealitasCharacterRigInteractionPortrait out/osrealitas-character-interaction-portrait.mp4",
+    "prerender:interaction:portrait": "npm run assets:extract",
+    "render:interaction:landscape": "remotion render src/index.ts OSRealitasCharacterRigInteractionLandscape out/osrealitas-character-interaction-landscape.mp4",
+    "prerender:interaction:landscape": "npm run assets:extract",
     "upgrade": "remotion upgrade"
   },
   "dependencies": {

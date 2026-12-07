@@ -150,3 +150,25 @@ The original 110-layer SVG character pack is stored in the repository as a compr
 Run `npm install`, then `npm run render:character:portrait` or `npm run render:character:landscape`. See [Character Rig v2 integration notes](docs/CHARACTER_RIG_V2_INTEGRATION.md).
 
 The integrated rig is a rigid 2D cutout puppet starter. It is not full mesh deformation; elbow/knee gap fixes, additional hand poses and profile views remain future work.
+
+
+## Character Rig v2.1 — joint articulation and 3D object interaction
+
+Character Rig v2.1 adds five grip states (open, grip, fist, point, pinch) for both hands, elbow/knee seam patches, continuous walk/run cycles, and a Three.js billboard puppet that can attach real `StoryProp3D` objects to either wrist. The original Canvas2D character path remains available as a fallback.
+
+See [Character Rig v2.1 integration guide](docs/CHARACTER_RIG_V2_1.md).
+
+Example:
+
+```tsx
+<WorldScene
+  environment="kitchen"
+  characterMode="layered-rig"
+  wardrobe="chef"
+  rigAction="hold"
+  heldPropKind="mug"
+  handPose="grip"
+/>
+```
+
+Run the 3D prop-contact demos with `npm run render:interaction:portrait` or `npm run render:interaction:landscape`.

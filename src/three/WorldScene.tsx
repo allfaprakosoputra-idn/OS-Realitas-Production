@@ -4,6 +4,7 @@ import {ThreeCanvas} from "@remotion/three";
 import {useThree} from "@react-three/fiber";
 import {useCurrentFrame,useVideoConfig} from "remotion";
 import {IllustratedCharacter2D} from "./components/IllustratedCharacter2D";
+import {LayeredCharacterRig3D,CharacterOutfit3D,CharacterExpression3D,CharacterRigAction,CharacterHandPose,CharacterPropHand} from "./characters/LayeredCharacterRig3D";
 import {StoryProp3D,StoryPropKind} from "./components/StoryProp3D";
 import {NarrativeEnvironment3D} from "./environments/NarrativeEnvironment3D";
 import {WesternTownEnvironment3D} from "./environments/WesternTownEnvironment3D";
@@ -21,6 +22,11 @@ type Props = {
   hat?: CharacterHat;
   hair?: CharacterHair;
   accessory?: CharacterAccessory;
+  characterMode?: "canvas" | "layered-rig";
+  rigAction?: CharacterRigAction;
+  handPose?: CharacterHandPose;
+  propHand?: CharacterPropHand;
+  heldPropKind?: StoryPropKind;
 };
 
 const CameraController: React.FC<{
@@ -40,15 +46,33 @@ const CameraController: React.FC<{
   return null;
 };
 
-const HeldProp: React.FC<{kind:StoryPropKind}> = ({kind}) => (
-  <StoryProp3D kind={kind} position={[0,0,0]} scale={0.62}/>
+const propScaleFor = (kind:StoryPropKind) => {
+  if(kind==="phone") return 0.82;
+  if(kind==="mug" || kind==="beaker") return 0.56;
+  if(kind==="book") return 0.44;
+  if(kind==="coin") return 0.72;
+  if(kind==="briefcase") return 0.34;
+  return 0.42;
+};
+
+const propOffsetFor = (kind:StoryPropKind):[number,number,number] => {
+  if(kind==="phone") return [0.025,-0.08,0.115];
+  if(kind==="mug" || kind==="beaker") return [0.045,-0.105,0.12];
+  if(kind==="book") return [0.075,-0.16,0.12];
+  if(kind==="coin") return [0.015,-0.05,0.12];
+  if(kind==="briefcase") return [0.08,-0.2,0.11];
+  return [0.05,-0.1,0.12];
+};
+
+const HeldProp: React.FC<{kind:StoryPropKind;scale?:number}> = ({kind,scale}) => (
+  <StoryProp3D kind={kind} position={[0,0,0]} scale={scale??propScaleFor(kind)}/>
 );
 
 const heldPropFor = (environment:WorldEnvironment):StoryPropKind|undefined => {
   const map:Partial<Record<WorldEnvironment,StoryPropKind>> = {
     kitchen:"mug",
     classroom:"book",
-    office:"briefcase",
+    office:"phone",
     laboratory:"beaker",
     casino:"coin",
     ship:"ship-wheel",
@@ -63,6 +87,67 @@ const modularEnvironments = [
   "medieval-village","battlefield","bar",
 ] as const;
 
+const rigHatFromWardrobe = (hat:CharacterHat|undefined):string|undefined => {
+  if(!hat) return undefined;
+  const map:Record<CharacterHat,string> = {
+    none:"",
+    chef:"headwear/chef_hat",
+    captain:"headwear/captain_cap",
+    sailor:"headwear/sailor_cap",
+    cowboy:"headwear/cowboy_hat",
+    cap:"headwear/cap",
+    beanie:"headwear/beanie",
+    helmet:"headwear/aviator_helmet",
+    hardhat:"headwear/hardhat",
+    hood:"",
+    crown:"headwear/crown",
+  };
+  return map[hat];
+};
+
+const wardrobeToRig:Record<Wardrobe,CharacterOutfit3D> = {
+  casual:"office",
+  chef:"chef",
+  sailor:"sailor",
+  captain:"captain",
+  western:"cowboy",
+  sheriff:"cowboy",
+  student:"student",
+  "lab-coat":"scientist",
+  office:"office",
+  medical:"scientist",
+  uniform:"worker",
+  armor:"king",
+  sports:"student",
+  mechanic:"worker",
+  astronaut:"pilot",
+  medieval:"king",
+  bartender:"office",
+};
+
+const expressionToRig:Record<CharacterExpression,CharacterExpression3D> = {
+  neutral:"neutral",
+  deadpan:"serious",
+  friendly:"happy",
+  happy:"happy",
+  stern:"serious",
+  angry:"angry",
+  sad:"tired",
+  surprised:"surprised",
+  thinking:"thinking",
+  laugh:"laugh",
+  tired:"tired",
+};
+
+const actionToRig=(action:CharacterAction|undefined):CharacterRigAction => {
+  if(action==="walk") return "walk";
+  if(action==="run") return "run";
+  if(action==="sit") return "sit";
+  if(action==="offer") return "hold";
+  if(action==="react") return "speaking";
+  return "idle";
+};
+
 export const WorldScene:React.FC<Props> = ({
   environment="western-town",
   characterPreset,
@@ -72,6 +157,11 @@ export const WorldScene:React.FC<Props> = ({
   hat,
   hair,
   accessory="none",
+  characterMode="canvas",
+  rigAction,
+  handPose,
+  propHand="right",
+  heldPropKind,
 }) => {
   const frame=useCurrentFrame();
   const {width,height}=useVideoConfig();
@@ -79,7 +169,8 @@ export const WorldScene:React.FC<Props> = ({
   const kit=WORLD_KITS[environment];
   const camera=getStoryWorldCamera(frame,width,height,environment);
   const preset=characterPreset??kit.defaultCharacter;
-  const held=heldPropFor(environment);
+  const resolvedWardrobe=wardrobe??kit.defaultWardrobe;
+  const held=heldPropKind??heldPropFor(environment);
   const resolvedAction=action??(frame>=58&&frame<86?"offer":frame>=100&&frame<122?"point":"idle");
   const resolvedExpression=expression==="deadpan" && frame>=58 && frame<86 ? "friendly" : expression;
 
@@ -124,21 +215,39 @@ export const WorldScene:React.FC<Props> = ({
           frame={frame}
         />
       ):null}
-      <IllustratedCharacter2D
-        position={[0,0,1.4]}
-        cameraPosition={camera.position}
-        preset={preset}
-        wardrobe={wardrobe??kit.defaultWardrobe}
-        expression={resolvedExpression}
-        action={resolvedAction}
-        hat={hat}
-        hair={hair}
-        accessory={accessory}
-        seed={11}
-        scale={1}
-        heldProp={held?<HeldProp kind={held}/>:undefined}
-        heldPropOffset={[0.74,1.45,0.18]}
-      />
+      {characterMode==="layered-rig" ? (
+        <LayeredCharacterRig3D
+          position={[0,0,1.4]}
+          outfit={wardrobeToRig[resolvedWardrobe]}
+          expression={expressionToRig[resolvedExpression]}
+          action={rigAction??actionToRig(resolvedAction)}
+          accessory={accessory==="round-glasses"?"round_glasses":accessory}
+          hat={rigHatFromWardrobe(hat)}
+          hair={hair ? (hair==="none"?"":`hair/${hair.replace("-","_")}`) : undefined}
+          handPose={handPose??(held?"grip":"dot")}
+          propHand={propHand}
+          heldProp={held?<HeldProp kind={held}/>:undefined}
+          heldPropOffset={held?propOffsetFor(held):undefined}
+          seed={11}
+          scale={1}
+        />
+      ) : (
+        <IllustratedCharacter2D
+          position={[0,0,1.4]}
+          cameraPosition={camera.position.toArray() as [number,number,number]}
+          preset={preset}
+          wardrobe={resolvedWardrobe}
+          expression={resolvedExpression}
+          action={resolvedAction}
+          hat={hat}
+          hair={hair}
+          accessory={accessory}
+          seed={11}
+          scale={1}
+          heldProp={held?<HeldProp kind={held}/>:undefined}
+          heldPropOffset={[0.74,1.45,0.18]}
+        />
+      )}
     </ThreeCanvas>
   );
 };
