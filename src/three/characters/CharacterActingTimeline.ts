@@ -90,21 +90,48 @@ const resolveKeyframes=(keyframes:Keyframe[])=>{
     return {at:keyframe.at,state:{...accumulated,propOffset:copyVector3(accumulated.propOffset)}};
   });
 };
-const interpolateResolved=(from:ActingState,to:ActingState,p:number):ActingState=>({
-  rootY:lerp(from.rootY,to.rootY,p),bodyLean:lerp(from.bodyLean,to.bodyLean,p),head:lerp(from.head,to.head,p),
-  left_upper_arm:lerp(from.left_upper_arm,to.left_upper_arm,p),left_forearm:lerp(from.left_forearm,to.left_forearm,p),
-  right_upper_arm:lerp(from.right_upper_arm,to.right_upper_arm,p),right_forearm:lerp(from.right_forearm,to.right_forearm,p),
-  left_thigh:lerp(from.left_thigh,to.left_thigh,p),left_shin:lerp(from.left_shin,to.left_shin,p),
-  right_thigh:lerp(from.right_thigh,to.right_thigh,p),right_shin:lerp(from.right_shin,to.right_shin,p),
-  leftHand:p<0.5?from.leftHand:to.leftHand,rightHand:p<0.5?from.rightHand:to.rightHand,
-  propOffset:[lerp(from.propOffset[0],to.propOffset[0],p),lerp(from.propOffset[1],to.propOffset[1],p),lerp(from.propOffset[2],to.propOffset[2],p)],
-  propScale:lerp(from.propScale,to.propScale,p),gaze:lerp(from.gaze,to.gaze,p),mouthOpen:lerp(from.mouthOpen,to.mouthOpen,p),
-});
+const hermite=(a:number,b:number,m0:number,m1:number,t:number,span:number):number=>{
+  const t2=t*t,t3=t2*t;
+  const value=(2*t3-3*t2+1)*a+(t3-2*t2+t)*m0*span+(-2*t3+3*t2)*b+(t3-t2)*m1*span;
+  return Math.max(Math.min(a,b),Math.min(Math.max(a,b),value));
+};
+const interpolateResolved=(frames:ReturnType<typeof resolveKeyframes>,leftIndex:number,p:number):ActingState=>{
+  const left=frames[leftIndex],right=frames[leftIndex+1];
+  const prev=frames[Math.max(0,leftIndex-1)],next=frames[Math.min(frames.length-1,leftIndex+2)];
+  const span=Math.max(0.0001,right.at-left.at);
+  const slope=(before:{at:number;state:ActingState},after:{at:number;state:ActingState},key:keyof ActingState):number=>{
+    const elapsed=Math.max(0.0001,after.at-before.at);
+    return (Number(after.state[key])-Number(before.state[key]))/elapsed;
+  };
+  const scalar=(key:keyof ActingState):number=>hermite(
+    Number(left.state[key]),Number(right.state[key]),
+    slope(prev,right,key),slope(left,next,key),p,span,
+  );
+  const vector=(axis:0|1|2):number=>hermite(
+    left.state.propOffset[axis],right.state.propOffset[axis],
+    (right.state.propOffset[axis]-prev.state.propOffset[axis])/Math.max(0.0001,right.at-prev.at),
+    (next.state.propOffset[axis]-left.state.propOffset[axis])/Math.max(0.0001,next.at-left.at),
+    p,span,
+  );
+  return {
+    rootY:scalar("rootY"),bodyLean:scalar("bodyLean"),head:scalar("head"),
+    left_upper_arm:scalar("left_upper_arm"),left_forearm:scalar("left_forearm"),
+    right_upper_arm:scalar("right_upper_arm"),right_forearm:scalar("right_forearm"),
+    left_thigh:scalar("left_thigh"),left_shin:scalar("left_shin"),
+    right_thigh:scalar("right_thigh"),right_shin:scalar("right_shin"),
+    leftHand:p<0.5?left.state.leftHand:right.state.leftHand,
+    rightHand:p<0.5?left.state.rightHand:right.state.rightHand,
+    propOffset:[vector(0),vector(1),vector(2)],
+    propScale:scalar("propScale"),gaze:scalar("gaze"),mouthOpen:scalar("mouthOpen"),
+  };
+};
 export const getActingState=(clip:ActingClip,frame:number,durationInFrames=90):ActingState=>{
   const normalized=Math.max(0,Math.min(1,frame/Math.max(1,durationInFrames-1)));
   const frames=resolveKeyframes(clips[clip]);
-  let left=frames[0],right=frames[frames.length-1];
-  for(let i=0;i<frames.length-1;i++) if(normalized>=frames[i].at&&normalized<=frames[i+1].at){left=frames[i];right=frames[i+1];break;}
+  let leftIndex=0;
+  for(let i=0;i<frames.length-1;i++) if(normalized>=frames[i].at&&normalized<=frames[i+1].at){leftIndex=i;break;}
+  const left=frames[leftIndex],right=frames[leftIndex+1];
   const span=Math.max(0.0001,right.at-left.at);
-  return interpolateResolved(left.state,right.state,ease(Math.max(0,Math.min(1,(normalized-left.at)/span))));
+  const progress=Math.max(0,Math.min(1,(normalized-left.at)/span));
+  return interpolateResolved(frames,leftIndex,progress);
 };
