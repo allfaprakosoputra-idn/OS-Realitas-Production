@@ -15,7 +15,7 @@ Keduanya menggunakan 30 fps. Ukuran `ThreeCanvas` mengikuti ukuran composition s
 
 - Remotion: komposisi, timeline berbasis frame, dan rendering MP4.
 - Three.js + React Three Fiber: lingkungan 3D.
-- Karakter 2D: layer/plane di dalam dunia 3D.
+- Karakter 2D: Canvas2D sprite di atas plane/billboard 3D.
 - GSAP: tersedia untuk animasi lanjutan; animasi yang masuk ke hasil Remotion harus tetap deterministik terhadap frame.
 
 ## Persyaratan dan setup
@@ -47,7 +47,7 @@ Output tersimpan di folder `out/`.
 ## Scene Engine v1
 
 - `CinematicCameraRig`: jalur kamera berbasis frame dan preset gerak kamera dinamis.
-- `LightingRig`: ambient, key light, serta aksen kuning dan biru.
+- `LightingRig`: ambient, key light, aksen warna, dan directional shadows.
 - `EnvironmentGenerator`: lingkungan geometris modular dengan susunan deterministik.
 - `ParallaxLayer`: pergeseran halus berbeda untuk lapisan kedalaman.
 - `SceneTransition`: fade in/fade out yang mengikuti timeline Remotion.
@@ -70,28 +70,55 @@ Pilih preset kamera pada prop `cameraMotion` di `WorldScene`:
 
 Intensitas dapat diatur melalui prop `cameraIntensity` (0 sampai 2). Semua lintasan kamera dihitung dari frame Remotion, bukan timer atau state animasi imperatif.
 
+## Character Engine v1
+
+Karakter digambar sebagai artwork Canvas2D 2D transparan, lalu digunakan sebagai texture pada billboard plane di dalam scene Three.js. Dengan begitu bentuk karakter tetap 2D dan outline tetap grafis, sementara posisi, skala, perspektif, kamera, lighting, dan shadow berasal dari dunia 3D.
+
+- `src/three/characters/paintStickman.ts`: painter Canvas2D berbasis parameter.
+- `src/three/components/StickmanCharacter.tsx`: integrasi texture, billboard, material yang menerima cahaya, depth material untuk cutout shadow, dan contact shadow.
+- `WorldScene.tsx`: contoh penggunaan karakter dewasa yang berjalan di dunia 3D.
+
+Model mengikuti prinsip desain dari studi yang diberikan: adult build sekitar 3.5 head-heights, kepala egg-shaped dengan chin taper dan asymmetry ringan, bean torso, lengan/kaki berupa ink strokes tipis, hands berupa ink dots, outline dark-plum thick/thin, face deadpan default, tanpa blush dan catchlights, serta soft crescent shading.
+
+Props karakter yang dapat diubah:
+- `build`: `adult`, `stout`, atau `kid`.
+- `action`: `idle`, `walk`, `point`, atau `react`.
+- `expression`: `neutral`, `stern`, `smile`, `grin`, `laugh`, `nervous`, `shock`, `dazed`, atau `relief`.
+- `skinColor`, `jacketColor`, `pantsColor`, `accentColor`, `hairColor`, `facing`, dan `seed`.
+
 Contoh:
 
 ```tsx
-<WorldScene cameraMotion="orbit" cameraIntensity={0.8} />
+<StickmanCharacter
+  build="adult"
+  action="walk"
+  expression="neutral"
+  facing={1}
+  seed={11}
+  jacketColor="#f2eee6"
+  hairColor="#4b342f"
+/>
 ```
+
+Gerak berjalan menggunakan siklus 11-frame per langkah, bob badan 5% dari head height, dan animasi pada setiap frame. Semua gambar digambar ulang dari `useCurrentFrame()`, bukan timer browser.
 
 ## Aturan animasi
 
-Gunakan `useCurrentFrame()` dan turunkan seluruh transform dari nomor frame. `@remotion/three` secara khusus mensinkronkan `ThreeCanvas` dengan timeline Remotion; karena itu jangan gunakan `useFrame()` untuk animasi dalam composition. Animasi berbasis CSS, timer, atau timeline imperatif yang tidak disinkronkan tidak boleh mengendalikan hasil render.
+Gunakan `useCurrentFrame()` dan turunkan seluruh transform dari nomor frame. `@remotion/three` mensinkronkan `ThreeCanvas` dengan timeline Remotion; jangan gunakan `useFrame()` untuk animasi di dalam composition. Animasi berbasis timer atau timeline imperatif yang tidak disinkronkan tidak boleh mengendalikan hasil render.
 
 ## Struktur
 
 - `src/compositions`: komposisi video dan transisi.
-- `src/three/components`: kamera, lighting, environment, parallax, karakter.
+- `src/three/characters`: painter dan parameter karakter 2D.
+- `src/three/components`: kamera, lighting, environment, parallax, billboard karakter.
 - `src/three`: orkestrasi scene 3D.
 - `src/scenes`: scene reusable tingkat produksi.
 - `src/animations`: helper animasi berbasis frame.
-- `public/assets/characters`: aset karakter.
+- `public/assets/characters`: aset karakter tambahan.
 - `public/assets/environments`: aset lingkungan.
 - `public/assets/audio`: voice-over dan audio.
 - `public/assets/models`: model 3D.
 
 ## Status
 
-Scene Engine v1 memiliki preset dynamic camera movement dan environment geometris dengan karakter placeholder. Pipeline GitHub Actions memvalidasi TypeScript, mendeteksi composition Remotion, dan melakukan smoke render portrait serta landscape. Langkah produksi berikutnya adalah mengganti placeholder karakter dan menyusun lintasan kamera berdasarkan storyboard per scene.
+Scene Engine v1 dan Character Engine v1 telah diintegrasikan ke dalam scene demo. Pipeline GitHub Actions memvalidasi TypeScript, mendeteksi composition Remotion, dan melakukan smoke render portrait serta landscape. Hasil render perlu dicek secara visual untuk menyempurnakan framing, shadow, dan pose sebelum aset dan aksi karakter berikutnya dibangun.
