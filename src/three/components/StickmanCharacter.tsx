@@ -95,7 +95,6 @@ export const StickmanCharacter: React.FC<StickmanCharacterProps> = ({
     () =>
       new THREE.MeshDepthMaterial({
         map: texture,
-        alphaMap: texture,
         alphaTest: 0.12,
         depthPacking: THREE.RGBADepthPacking,
         side: THREE.DoubleSide,
