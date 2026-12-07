@@ -95,7 +95,6 @@ export const WARDROBE_PALETTES: Record<Wardrobe, {
   astronaut: {outfit:"#e5e8e9",secondary:"#344d70",accent:"#d45c4e"},
   medieval: {outfit:"#784449",secondary:"#d6c5a3",accent:"#d8b453"},
   bartender: {outfit:"#44333b",secondary:"#e8dfce",accent:"#c88f50"},
-  "sheriff": {outfit:"#785342",secondary:"#3e857b",accent:"#d9b252"},
 };
 
 export const WARDROBE_HATS: Record<Wardrobe, CharacterHat> = {
