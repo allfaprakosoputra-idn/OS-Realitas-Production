@@ -1,4 +1,4 @@
-name: Validate production foundation
+name: Validate and render production foundation
 
 on:
   push:
@@ -11,9 +11,10 @@ permissions:
   contents: read
 
 jobs:
-  validate:
-    name: TypeScript and Remotion composition checks
+  validate-and-render:
+    name: Validate and render both formats
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -28,3 +29,20 @@ jobs:
 
       - name: Validate TypeScript and compositions
         run: npm run validate
+
+      - name: Install Remotion browser
+        run: npx remotion browser ensure
+
+      - name: Render portrait smoke test
+        run: npm run render:portrait -- --gl=swangle --concurrency=1 --log=error
+
+      - name: Render landscape smoke test
+        run: npm run render:landscape -- --gl=swangle --concurrency=1 --log=error
+
+      - name: Upload smoke-test videos
+        uses: actions/upload-artifact@v4
+        with:
+          name: osrealitas-render-smoke-tests
+          path: out/*.mp4
+          if-no-files-found: error
+          retention-days: 7
