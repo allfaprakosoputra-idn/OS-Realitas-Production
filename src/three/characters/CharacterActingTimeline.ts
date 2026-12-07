@@ -62,7 +62,7 @@ const clips: Record<ActingClip, Keyframe[]> = {
     {at:0.2,state:{head:0.12,gaze:-0.25,bodyLean:0.06,right_upper_arm:0.28,right_forearm:0.3,rightHand:"open",propScale:0}},
     {at:0.42,state:{head:0.18,gaze:-0.38,bodyLean:0.13,right_upper_arm:0.62,right_forearm:0.55,rightHand:"open",propScale:0,propOffset:[0.18,-0.23,0.1]}},
     {at:0.56,state:{head:0.1,gaze:-0.18,bodyLean:0.08,right_upper_arm:0.48,right_forearm:0.34,rightHand:"grip",propScale:0,propOffset:[0.18,-0.23,0.1]}},
-    {at:0.62,state:{right_upper_arm:0.42,right_forearm:0.28,rightHand:"grip",propScale:1,propOffset:[0.17,-0.22,0.11]}},
+    {at:0.62,state:{right_upper_arm:0.42,right_forearm:0.28,rightHand:"grip",propScale:1,propOffset:[0.17,-0.275,0.11]}},
     {at:0.8,state:{head:-0.02,gaze:0,bodyLean:0.02,right_upper_arm:0.28,right_forearm:0.18,rightHand:"grip",propScale:1,propOffset:[0.07,-0.13,0.12]}},
     {at:1,state:{head:0,gaze:0,right_upper_arm:0.16,right_forearm:0.08,rightHand:"grip",propOffset:[0.045,-0.105,0.12]}},
   ],
