@@ -1,5 +1,5 @@
 export type CharacterBuild = "adult" | "stout" | "kid";
-export type CharacterAction = "idle" | "walk" | "point" | "react";
+export type CharacterAction = "idle" | "walk" | "run" | "sit" | "point" | "react";
 export type CharacterExpression =
   | "neutral"
   | "stern"
@@ -16,6 +16,7 @@ export type CharacterGlasses = "none" | "round" | "rectangular";
 export type CharacterOutfit = "basic" | "hoodie" | "suit" | "uniform" | "lab-coat";
 export type CharacterView = "front" | "three-quarter" | "side";
 export type CharacterPose = "neutral" | "arms-crossed" | "hands-on-hips" | "thinking" | "presenting";
+export type CharacterHandPose = "dot" | "open" | "fist" | "point";
 export type CharacterMouthShape = "auto" | "closed" | "open" | "wide" | "round";
 
 export type StickmanPaintOptions = {
@@ -38,6 +39,7 @@ export type StickmanPaintOptions = {
   view?: CharacterView;
   pose?: CharacterPose;
   mouthShape?: CharacterMouthShape;
+  handPose?: CharacterHandPose;
 };
 
 type Point = [number, number];
@@ -421,6 +423,33 @@ const drawFace = (
   }
 };
 
+const drawHand = (
+  context: CanvasRenderingContext2D,
+  hand: Point,
+  elbow: Point,
+  width: number,
+  pose: CharacterHandPose,
+) => {
+  const direction = Math.sign(hand[0] - elbow[0]) || 1;
+  if (pose === "open") {
+    drawDot(context, hand[0], hand[1], width * 0.82, INK);
+    for (let finger = -1; finger <= 1; finger++) {
+      drawStroke(context, [
+        [hand[0] + finger * width * 0.42, hand[1] - width * 0.2],
+        [hand[0] + finger * width * 0.72, hand[1] - width * (1.15 - Math.abs(finger) * 0.15)],
+      ], width * 0.32, INK);
+    }
+  } else if (pose === "point") {
+    drawDot(context, hand[0], hand[1], width * 0.68, INK);
+    drawStroke(context, [
+      [hand[0], hand[1]],
+      [hand[0] + direction * width * 2.1, hand[1] - width * 0.68],
+    ], width * 0.52, INK);
+  } else {
+    drawDot(context, hand[0], hand[1], pose === "fist" ? width * 1.2 : width * 1.05, INK);
+  }
+};
+
 const drawArm = (
   context: CanvasRenderingContext2D,
   shoulder: Point,
@@ -428,6 +457,7 @@ const drawArm = (
   hand: Point,
   width: number,
   color: string,
+  handPose: CharacterHandPose = "dot",
 ) => {
   context.beginPath();
   context.moveTo(shoulder[0], shoulder[1]);
@@ -437,7 +467,7 @@ const drawArm = (
   context.lineCap = "round";
   context.lineJoin = "round";
   context.stroke();
-  drawDot(context, hand[0], hand[1], width * 1.05, INK);
+  drawHand(context, hand, elbow, width, handPose);
 };
 
 const drawHair = (
@@ -699,6 +729,16 @@ export const drawStickman = (
   context.imageSmoothingQuality = "high";
   context.lineCap = "round";
   context.lineJoin = "round";
+  context.save();
+  if (options.view === "side") {
+    context.translate(300, 0);
+    context.scale(0.68, 1);
+    context.translate(-300, 0);
+  } else if (options.view === "three-quarter") {
+    context.translate(300, 0);
+    context.scale(0.88, 1);
+    context.translate(-300, 0);
+  }
 
   const head = {
     a: build.headA,
@@ -715,10 +755,14 @@ export const drawStickman = (
   const headHeight = 2 * head.b;
   const unit = headWidth / 100;
   const sole = 975;
-  const stepFrames = 11;
-  const gait = action === "walk" ? (options.frame / (stepFrames * 2)) * Math.PI * 2 : 0;
-  const bob = action === "walk" ? 0.05 * headHeight * (0.5 - 0.5 * Math.cos(gait * 2)) : 0;
-  const torsoBottom = sole - build.legs * headHeight + bob;
+  const isMoving = action === "walk" || action === "run";
+  const stepFrames = action === "run" ? 7 : 11;
+  const gait = isMoving ? (options.frame / (stepFrames * 2)) * Math.PI * 2 : 0;
+  const bobAmount = action === "run" ? 0.085 : 0.05;
+  const bob = isMoving ? bobAmount * headHeight * (0.5 - 0.5 * Math.cos(gait * 2)) : 0;
+  const torsoBottom = action === "sit"
+    ? sole - 0.92 * headHeight
+    : sole - build.legs * headHeight + bob;
   const chin = torsoBottom - build.torso * headHeight;
   const headCenterY = chin - head.b;
   const thickAngle = Math.atan2(-Math.sin(light) + 0.8, -Math.cos(light));
@@ -732,34 +776,39 @@ export const drawStickman = (
 
   // Legs are single tapered-ink strokes, not thick tubes or boots.
   for (const side of [-1, 1] as const) {
-    const phase = (gait / (Math.PI * 2) + (side === 1 ? 0.5 : 0) + 1) % 1;
-    const swing = action === "walk" && phase >= 0.58;
-    const swingProgress = swing ? (phase - 0.58) / 0.42 : 0;
     const baseX = 300 + side * 22 * unit;
-    const footX =
-      action === "walk" && swing
-        ? baseX + facing * (swingProgress - 0.5) * 0.28 * headWidth
-        : baseX;
-    const lift = swing ? Math.sin(swingProgress * Math.PI) * 0.15 * headHeight : 0;
-    const footY = sole - 4 * unit - lift;
     const hipX = 300 + side * 15 * unit;
     const hipY = torsoBottom - 0.12 * headHeight;
-    const kneeX = (hipX + footX) / 2 + side * 1.5 * unit;
-    const kneeY = (hipY + footY) / 2;
-    drawStroke(context, [[hipX, hipY], [kneeX, kneeY], [footX, footY]], 5.8 * unit, legColor);
-    drawStroke(
-      context,
-      [[footX, footY], [footX + side * 16 * unit, footY + 0.5 * unit]],
-      7.5 * unit,
-      INK,
-    );
+    if (action === "sit") {
+      const kneeX = hipX + side * 0.26 * headWidth;
+      const kneeY = sole - 0.34 * headHeight;
+      const footX = kneeX + side * 0.13 * headWidth;
+      const footY = sole - 4 * unit;
+      drawStroke(context, [[hipX, hipY], [kneeX, kneeY], [footX, footY]], 5.8 * unit, legColor);
+      drawStroke(context, [[footX, footY], [footX + side * 15 * unit, footY + 0.5 * unit]], 7.5 * unit, INK);
+    } else {
+      const phase = (gait / (Math.PI * 2) + (side === 1 ? 0.5 : 0) + 1) % 1;
+      const swing = isMoving && phase >= 0.58;
+      const swingProgress = swing ? (phase - 0.58) / 0.42 : 0;
+      const footX = isMoving && swing
+        ? baseX + facing * (swingProgress - 0.5) * (action === "run" ? 0.42 : 0.28) * headWidth
+        : baseX;
+      const lift = swing ? Math.sin(swingProgress * Math.PI) * (action === "run" ? 0.22 : 0.15) * headHeight : 0;
+      const footY = sole - 4 * unit - lift;
+      const kneeX = (hipX + footX) / 2 + side * 1.5 * unit;
+      const kneeY = (hipY + footY) / 2;
+      drawStroke(context, [[hipX, hipY], [kneeX, kneeY], [footX, footY]], 5.8 * unit, legColor);
+      drawStroke(context, [[footX, footY], [footX + side * 16 * unit, footY + 0.5 * unit]], 7.5 * unit, INK);
+    }
   }
 
   context.save();
   const bodyLean =
-    action === "walk"
-      ? (2.5 + 3 * Math.sin(gait)) * (Math.PI / 180)
-      : action === "react"
+    action === "run"
+      ? (8 + 3 * Math.sin(gait)) * (Math.PI / 180)
+      : action === "walk"
+        ? (2.5 + 3 * Math.sin(gait)) * (Math.PI / 180)
+        : action === "react"
         ? -4 * (Math.PI / 180)
         : 0;
   context.translate(300, torsoBottom);
@@ -772,7 +821,7 @@ export const drawStickman = (
       torsoCenterX + side * 0.85 * torsoRadius,
       chin + 0.12 * headHeight,
     ];
-    const swing = action === "walk" ? Math.sin(gait + (side === 1 ? Math.PI : 0)) * 14 * unit : 0;
+    const swing = isMoving ? Math.sin(gait + (side === 1 ? Math.PI : 0)) * (action === "run" ? 22 : 14) * unit : 0;
     const elbow: Point = [
       torsoCenterX + side * (1.12 * torsoRadius + 4 * unit),
       chin + 0.48 * headHeight,
@@ -783,7 +832,7 @@ export const drawStickman = (
     ];
 
     if (action !== "point" && action !== "react" && pose === "neutral") {
-      drawArm(context, shoulder, elbow, hand, 5.2 * unit, armColor);
+      drawArm(context, shoulder, elbow, hand, 5.2 * unit, armColor, options.handPose ?? "dot");
     }
   }
 
@@ -826,14 +875,14 @@ export const drawStickman = (
       [torsoCenterX + side * 0.85 * torsoRadius, chin + 0.12 * headHeight],
       [torsoCenterX + side * 1.35 * torsoRadius, chin - 0.12 * headHeight],
       [torsoCenterX + side * 1.9 * torsoRadius, chin - 0.58 * headHeight],
-      5.2 * unit, armColor);
+      5.2 * unit, armColor, options.handPose ?? "dot");
   } else if (action === "react") {
     for (const side of [-1, 1] as const) {
       drawArm(context,
         [torsoCenterX + side * 0.85 * torsoRadius, chin + 0.12 * headHeight],
         [torsoCenterX + side * 1.18 * torsoRadius, chin - 0.15 * headHeight],
         [torsoCenterX + side * 1.4 * torsoRadius, chin - 0.58 * headHeight],
-        5.2 * unit, armColor);
+        5.2 * unit, armColor, options.handPose ?? "dot");
     }
   } else if (pose === "arms-crossed") {
     drawStroke(context, [[torsoCenterX - 0.75 * torsoRadius, chin + 0.28 * headHeight], [torsoCenterX + 0.68 * torsoRadius, chin + 0.62 * headHeight]], 6 * unit, armColor);
@@ -846,7 +895,7 @@ export const drawStickman = (
         [torsoCenterX + side * 0.85 * torsoRadius, chin + 0.12 * headHeight],
         [torsoCenterX + side * 1.18 * torsoRadius, chin + 0.42 * headHeight],
         [torsoCenterX + side * 0.7 * torsoRadius, chin + 0.78 * headHeight],
-        5.2 * unit, armColor);
+        5.2 * unit, armColor, options.handPose ?? "dot");
     }
   } else if (pose === "thinking") {
     drawArm(context,
@@ -879,6 +928,7 @@ export const drawStickman = (
   drawFace(context, 300, headCenterY, headWidth, expression, facing, seed, options.frame, view, options.mouthShape ?? "auto");
   drawFacialHair(context, 300 + facing * 5 * unit, headCenterY, headWidth, facialHair, hair);
   drawGlasses(context, 300, headCenterY, headWidth, glasses, view, facing);
+  context.restore();
   context.restore();
   context.restore();
 };
