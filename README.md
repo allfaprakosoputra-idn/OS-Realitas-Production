@@ -15,7 +15,7 @@ Keduanya menggunakan 30 fps. Ukuran `ThreeCanvas` mengikuti ukuran composition s
 
 - Remotion: komposisi, timeline berbasis frame, dan rendering MP4.
 - Three.js + React Three Fiber: lingkungan 3D.
-- Karakter 2D: Canvas2D sprite di atas plane/billboard 3D.
+- Karakter utama: rig mesh 3D dengan kepala ekspresif, tubuh, pakaian, tangan, kaki, dan aksesori yang terpisah.
 - GSAP: tersedia untuk animasi lanjutan; animasi yang masuk ke hasil Remotion harus tetap deterministik terhadap frame.
 
 ## Persyaratan dan setup
@@ -70,7 +70,7 @@ Pilih preset kamera pada prop `cameraMotion` di `WorldScene`:
 
 Intensitas dapat diatur melalui prop `cameraIntensity` (0 sampai 2). Semua lintasan kamera dihitung dari frame Remotion, bukan timer atau state animasi imperatif.
 
-## Character Engine v1
+## Legacy Character Engine v1
 
 Karakter digambar sebagai artwork Canvas2D 2D transparan, lalu digunakan sebagai texture pada billboard plane di dalam scene Three.js. Dengan begitu bentuk karakter tetap 2D dan outline tetap grafis, sementara posisi, skala, perspektif, kamera, lighting, dan shadow berasal dari dunia 3D.
 
@@ -150,3 +150,40 @@ Example:
 ```
 
 See [Character Engine technical notes](docs/CHARACTER_ENGINE.md) for props, cue behavior, and known limitations.
+
+
+## 3D Story World Engine — current visual direction
+
+The main demo now uses actual 3D character meshes in fully modeled 3D sets. The 2D CanvasTexture character system remains in the repository as a legacy/optional route, but it is no longer the default character in `WorldScene`.
+
+### Visual target from the supplied story sheets
+
+- Exaggerated but dimensional cartoon proportions: large rounded head, compact torso, short articulated limbs, readable eyes and mouth.
+- Role silhouettes and costume cues: chef toque, captain/sailor cap, colorful casino clothing, and recognizable accessories.
+- Fully staged environments rather than geometric placeholders: ship deck with hull, ocean, mast, sails, rigging and deck props; casino floor with slot machines, red/gold trim, stools and warm lights.
+- A deliberate camera grammar: establishing wide, character medium, expressive close-up, then object/environment insert.
+- Recurring cast and set continuity across consecutive cuts.
+- Per-frame captions can identify a story beat or shot purpose.
+
+### New files
+
+- `src/three/characters/StylizedCharacter3D.tsx`: articulated 3D character built from meshes, role palettes, hats, face acting, locomotion and a held-object attachment.
+- `src/three/environments/NarrativeEnvironment3D.tsx`: reusable `ship` and `casino` environment kits.
+- `src/three/story/StoryShotTimeline.ts`: deterministic camera and shot-caption timeline.
+- `src/three/WorldScene.tsx`: orchestrates the 3D cast, environment and cuts.
+- `docs/VIRAL_STORY_VISUAL_PIPELINE.md`: design principles and production workflow.
+
+### Selecting one environment in a real story
+
+The default `showcase` mode cuts between both environments to demonstrate the kits. A production scene should select one environment and keep its cast, props and set dressing consistent:
+
+```tsx
+<WorldScene environment="ship" />
+<WorldScene environment="casino" />
+```
+
+Use a story-specific shot list rather than copying the demo timing when building an actual OS.Realitas video.
+
+### Scope boundary
+
+The character is now a genuine 3D mesh rig, not a billboard. It is still a procedural starter rig—not a finished studio character asset with scanned textures, a facial blendshape library, physically constrained fingers, cloth simulation, or motion-capture animation. New roles, props and sets can be added without changing the core architecture.
