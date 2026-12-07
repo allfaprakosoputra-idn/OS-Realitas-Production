@@ -352,11 +352,11 @@ export const LayeredCharacterRig3D: React.FC<LayeredCharacterRig3DProps> = ({
   } : baseMotion;
   const expressionKey = EXPRESSION_KEY[expression];
   const isTalking = action === "speaking" || actingClip === "talk";
-  const mouthKey = isTalking && (actingState?.mouthOpen
+  // A defined timeline value of 0 means closed; do not treat it as "missing".
+  const mouthIsOpen = actingState
     ? actingState.mouthOpen > 0.45
-    : Math.floor(frame / 4) % 2 === 0)
-      ? "laugh"
-      : expressionKey;
+    : Math.floor(frame / 4) % 2 === 0;
+  const mouthKey = isTalking && mouthIsOpen ? "laugh" : expressionKey;
 
   const hatId = hat ?? OUTFIT_HATS[outfit];
   const hairId = hair ?? OUTFIT_HAIR[outfit];
@@ -378,9 +378,12 @@ export const LayeredCharacterRig3D: React.FC<LayeredCharacterRig3DProps> = ({
     ? Math.abs(Math.sin((frame + seed) * (action === "run" ? Math.PI / 4 : Math.PI / 6))) * (action === "run" ? 0.045 : 0.018)
     : action === "idle" ? Math.sin((frame + seed) * 0.08) * 0.006 : 0;
   const sleeveColor = OUTFIT_COLOR[outfit];
-  const resolvedPropOffset = actingState?.propOffset
-    ?? heldPropOffset
-    ?? (propHand === "left" ? [-0.045, -0.105, 0.12] : [0.045, -0.105, 0.12]);
+  const resolvedPropOffset: [number, number, number] = actingState
+    ? (propHand === "left"
+      ? [-actingState.propOffset[0], actingState.propOffset[1], actingState.propOffset[2]]
+      : actingState.propOffset)
+    : (heldPropOffset
+      ?? (propHand === "left" ? [-0.045, -0.105, 0.12] : [0.045, -0.105, 0.12]));
   const heldObjectScale = actingState?.propScale ?? 1;
   const bodyLean = actingState?.bodyLean ?? 0;
 
@@ -478,3 +481,96 @@ export const LayeredCharacterRig3D: React.FC<LayeredCharacterRig3DProps> = ({
     </group>
   );
 };
+/**
+ * Returns the world-space origin of a prop attached to a rig wrist.
+ * This mirrors the nested shoulder/elbow/wrist transforms used by the rendered rig.
+ * It is used to stage deterministic pickup and handover contact without guessed offsets.
+ */
+export const getRigPropAnchorWorldPosition = (input: {
+  position: [number, number, number];
+  cameraPosition: [number, number, number];
+  hand: CharacterPropHand;
+  frame: number;
+  actingClip: ActingClip;
+  actingStartFrame?: number;
+  actingDurationInFrames?: number;
+  action?: CharacterRigAction;
+  seed?: number;
+  scale?: number;
+}): [number, number, number] => {
+  const {
+    position,
+    cameraPosition,
+    hand,
+    frame,
+    actingClip,
+    actingStartFrame = 0,
+    actingDurationInFrames = 90,
+    action = "idle",
+    seed = 1,
+    scale = 1,
+  } = input;
+  const state = getActingState(
+    actingClip,
+    frame - actingStartFrame,
+    actingDurationInFrames,
+  );
+
+  const shoulder = hand === "left" ? ANCHOR.leftShoulder : ANCHOR.rightShoulder;
+  const elbow = hand === "left" ? ANCHOR.leftElbow : ANCHOR.rightElbow;
+  const wrist = hand === "left" ? ANCHOR.leftWrist : ANCHOR.rightWrist;
+  const upperAngle = hand === "left" ? state.left_upper_arm : state.right_upper_arm;
+  const lowerAngle = hand === "left" ? state.left_forearm : state.right_forearm;
+  const rawOffset = state.propOffset;
+  const propOffset: [number, number, number] = hand === "left"
+    ? [-rawOffset[0], rawOffset[1], rawOffset[2]]
+    : rawOffset;
+
+  const rotateZ = (
+    vector: [number, number, number],
+    angle: number,
+  ): [number, number, number] => {
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    return [
+      vector[0] * cos - vector[1] * sin,
+      vector[0] * sin + vector[1] * cos,
+      vector[2],
+    ];
+  };
+  const add = (
+    a: [number, number, number],
+    b: [number, number, number],
+  ): [number, number, number] => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+
+  const shoulderRoot = toRoot(shoulder);
+  const elbowVector = between(shoulder, elbow);
+  const wristVector = between(elbow, wrist);
+  const upperRotatedElbow = rotateZ(elbowVector, -upperAngle);
+  const combinedAngle = -(upperAngle + lowerAngle);
+  const rotatedWrist = rotateZ(wristVector, combinedAngle);
+  const rotatedPropOffset = rotateZ(propOffset, combinedAngle);
+  let local = add(
+    add(shoulderRoot, upperRotatedElbow),
+    add(rotatedWrist, rotatedPropOffset),
+  );
+  local = rotateZ(local, state.bodyLean);
+
+  const yaw = Math.atan2(
+    cameraPosition[0] - position[0],
+    cameraPosition[2] - position[2],
+  );
+  const cosYaw = Math.cos(yaw);
+  const sinYaw = Math.sin(yaw);
+  const rootBob = action === "walk" || action === "run"
+    ? Math.abs(Math.sin((frame + seed) * (action === "run" ? Math.PI / 4 : Math.PI / 6)))
+      * (action === "run" ? 0.045 : 0.018)
+    : action === "idle" ? Math.sin((frame + seed) * 0.08) * 0.006 : 0;
+
+  return [
+    position[0] + (local[0] * cosYaw + local[2] * sinYaw) * scale,
+    position[1] + rootBob + state.rootY * ARTBOARD_HEIGHT + local[1] * scale,
+    position[2] + (-local[0] * sinYaw + local[2] * cosYaw) * scale,
+  ];
+};
+
