@@ -18,6 +18,7 @@ type SecondaryCharacterConfig = {
   wardrobe: Wardrobe;
   position?: [number,number,number];
   expression?: CharacterExpression;
+  action?: CharacterAction;
   accessory?: string;
   hat?: string;
   hair?: string;
