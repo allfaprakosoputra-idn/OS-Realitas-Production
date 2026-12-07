@@ -1,17 +1,12 @@
 import React from "react";
-import {useFrame} from "@react-three/fiber";
-import * as THREE from "three";
 
 type Props = {frame: number};
 
 export const EnvironmentGeometry: React.FC<Props> = ({frame}) => {
-  const group = React.useRef<THREE.Group>(null);
-  useFrame(() => {
-    if (group.current) group.current.rotation.y = Math.sin(frame / 90) * 0.035;
-  });
+  const rotationY = Math.sin(frame / 90) * 0.035;
 
   return (
-    <group ref={group}>
+    <group rotation={[0, rotationY, 0]}>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.35, 0]} receiveShadow>
         <planeGeometry args={[30, 30]} />
         <meshStandardMaterial color="#24262B" roughness={0.92} />
