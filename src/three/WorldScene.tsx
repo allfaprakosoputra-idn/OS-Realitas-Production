@@ -234,7 +234,7 @@ export const WorldScene:React.FC<Props> = ({
       ) : (
         <IllustratedCharacter2D
           position={[0,0,1.4]}
-          cameraPosition={camera.position.toArray() as [number,number,number]}
+          cameraPosition={camera.position}
           preset={preset}
           wardrobe={resolvedWardrobe}
           expression={resolvedExpression}
