@@ -34,6 +34,7 @@ export const CharacterActingDemo:React.FC=()=>(
         actingDurationInFrames={90}
         heldPropKind="mug"
         handPose="open"
+        characterPosition={[0.85,0,1.4]}
       />
       <Label
         eyebrow="OS.REALITAS / ACTING SYSTEM V2.2"
@@ -87,6 +88,7 @@ export const CharacterActingDemo:React.FC=()=>(
         rigAction="sit"
         actingClip="sit-down"
         actingDurationInFrames={90}
+        characterPosition={[0,0,3.0]}
       />
       <Label
         eyebrow="OS.REALITAS / BODY ACTING"
@@ -107,9 +109,10 @@ export const CharacterActingDemo:React.FC=()=>(
         actingDurationInFrames={90}
         heldPropKind="mug"
         handPose="grip"
+        characterPosition={[1.0,0,1.4]}
         placeProp={{
           kind:"mug",
-          position:[1.25,0.995,1.2],
+          position:[0.85,0.995,1.2],
           releaseAt:0.78,
           scale:0.56,
         }}
