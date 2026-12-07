@@ -5,7 +5,8 @@
   "description": "OS.Realitas video production foundation using Remotion, Three.js and React Three Fiber.",
   "scripts": {
     "dev": "remotion studio src/index.ts",
-    "build": "remotion render src/index.ts OSRealitasIntro out/os-realitas-intro.mp4",
+    "render:portrait": "remotion render src/index.ts OSRealitasPortrait out/os-realitas-portrait.mp4",
+    "render:landscape": "remotion render src/index.ts OSRealitasLandscape out/os-realitas-landscape.mp4",
     "upgrade": "remotion upgrade"
   },
   "dependencies": {
