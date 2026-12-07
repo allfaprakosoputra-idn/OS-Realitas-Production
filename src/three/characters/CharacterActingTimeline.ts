@@ -117,8 +117,10 @@ const interpolateResolved=(frames:ReturnType<typeof resolveKeyframes>,leftIndex:
     right_upper_arm:scalar("right_upper_arm"),right_forearm:scalar("right_forearm"),
     left_thigh:scalar("left_thigh"),left_shin:scalar("left_shin"),
     right_thigh:scalar("right_thigh"),right_shin:scalar("right_shin"),
-    leftHand:p<0.5?left.state.leftHand:right.state.leftHand,
-    rightHand:p<0.5?left.state.rightHand:right.state.rightHand,
+    // Discrete grip changes land on the authored keyframe, not halfway
+    // through the approach segment (pickup, release and handover contact).
+    leftHand:p<1?left.state.leftHand:right.state.leftHand,
+    rightHand:p<1?left.state.rightHand:right.state.rightHand,
     propOffset:[vector(0),vector(1),vector(2)],
     propScale:scalar("propScale"),gaze:scalar("gaze"),mouthOpen:scalar("mouthOpen"),
   };
