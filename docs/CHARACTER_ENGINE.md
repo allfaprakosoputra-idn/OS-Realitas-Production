@@ -119,7 +119,7 @@ A preset is only a baseline. Every visual property remains overridable through `
 
 ### Acting and mouth shapes
 
-New poses: `arms-crossed`, `hands-on-hips`, `thinking`, and `presenting`. Existing `idle`, `walk`, `point`, and `react` actions remain available.
+New poses: `arms-crossed`, `hands-on-hips`, `thinking`, and `presenting`. Actions now include `idle`, `walk`, `run`, `sit`, `point`, and `react`. Run uses a faster stride and stronger body bounce; sit uses a compact seated blocking pose.
 
 Mouth shapes for manual voice-over timing:
 
@@ -130,6 +130,8 @@ Mouth shapes for manual voice-over timing:
 - `auto` (expression-driven)
 
 These are simplified viseme-like shapes, not phoneme recognition or automatic audio lip-sync.
+
+Hand poses: `dot`, `open`, `fist`, and `point`. They are simple graphic hands rather than articulated fingers.
 
 ### Frame-based cue timeline
 
@@ -155,3 +157,25 @@ The `view` option adjusts facial feature layout (`front`, `three-quarter`, `side
 - Mouth shapes are manually keyed; no phoneme extraction from the audio track.
 - Side and three-quarter views are facial-layout variants, not full angle-specific character sheets.
 - The pose set is a first blocking library. Per-joint animator controls, sitting, running, falling, and character-to-character interaction remain future work.
+
+
+### Attaching a 3D prop
+
+The character component accepts a `heldProp` React node. It is rendered as a Three.js child of the camera-facing character group, so a mesh or imported prop can be staged beside the hand. `heldPropOffset` is a local group-space `[x, y, z]` offset; tune it per pose because the hand location changes between gestures.
+
+```tsx
+<StickmanCharacter
+  preset="researcher"
+  action="point"
+  handPose="point"
+  heldPropOffset={[0.78, 2.25, 0.18]}
+  heldProp={
+    <mesh>
+      <boxGeometry args={[0.22, 0.34, 0.08]} />
+      <meshStandardMaterial color="#d8e4ee" />
+    </mesh>
+  }
+/>
+```
+
+This is a manual attachment slot, not an automatic hand-tracking constraint. For a prop that must follow a moving hand exactly, animate `heldPropOffset` with the same frame cue/pose logic.
