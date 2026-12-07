@@ -12,10 +12,10 @@ export const RemotionRoot: React.FC = () => {
       <Composition id="OSRealitasLandscape" component={OSRealitasIntro} durationInFrames={150} fps={30} width={1920} height={1080}/>
       <Composition id="OSRealitasCharacterRigPortrait" component={CharacterRigDemo} durationInFrames={300} fps={30} width={1080} height={1920}/>
       <Composition id="OSRealitasCharacterRigLandscape" component={CharacterRigDemo} durationInFrames={300} fps={30} width={1920} height={1080}/>
-      <Composition id="OSRealitasCharacterRigInteractionPortrait" component={CharacterRigInteractionDemo} durationInFrames={270} fps={30} width={1080} height={1920}/>
-      <Composition id="OSRealitasCharacterRigInteractionLandscape" component={CharacterRigInteractionDemo} durationInFrames={270} fps={30} width={1920} height={1080}/>
-      <Composition id="OSRealitasCharacterActingPortrait" component={CharacterActingDemo} durationInFrames={270} fps={30} width={1080} height={1920}/>
-      <Composition id="OSRealitasCharacterActingLandscape" component={CharacterActingDemo} durationInFrames={270} fps={30} width={1920} height={1080}/>
+      <Composition id="OSRealitasCharacterRigInteractionPortrait" component={CharacterRigInteractionDemo} durationInFrames={360} fps={30} width={1080} height={1920}/>
+      <Composition id="OSRealitasCharacterRigInteractionLandscape" component={CharacterRigInteractionDemo} durationInFrames={360} fps={30} width={1920} height={1080}/>
+      <Composition id="OSRealitasCharacterActingPortrait" component={CharacterActingDemo} durationInFrames={360} fps={30} width={1080} height={1920}/>
+      <Composition id="OSRealitasCharacterActingLandscape" component={CharacterActingDemo} durationInFrames={360} fps={30} width={1920} height={1080}/>
     </>
   );
 };

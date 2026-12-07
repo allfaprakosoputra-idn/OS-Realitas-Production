@@ -10,11 +10,18 @@ on:
 permissions:
   contents: read
 
+# Avoid spending runner time on outdated commits when several edits land quickly.
+concurrency:
+  group: os-realitas-validation-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   validate-and-render:
     name: Validate production and character acting demos
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # The four software-WebGL renders take more than 40 minutes together.
+    # Allow enough headroom for the final landscape render and artifact upload.
+    timeout-minutes: 90
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -41,18 +48,26 @@ jobs:
       - name: Install Remotion browser
         run: npx remotion browser ensure
 
-      # Base render and Character Rig v2.1 portrait/landscape + prop-contact
-      # tests passed in Actions run #100. This run focuses on the new acting clips.
+      # Character Rig interaction now includes four complete 3-second sequences.
+      - name: Render 3D prop interaction portrait demo
+        run: npm run render:interaction:portrait -- --gl=swangle --concurrency=2 --log=info
+
+      - name: Render 3D prop interaction landscape demo
+        run: npm run render:interaction:landscape -- --gl=swangle --concurrency=2 --log=info
+
+      # Acting render covers pickup, handover, sit-down and place in both formats.
       - name: Render character acting portrait demo
-        run: npm run render:acting:portrait -- --gl=swangle --concurrency=2 --log=error
+        run: npm run render:acting:portrait -- --gl=swangle --concurrency=2 --log=info
 
       - name: Render character acting landscape demo
-        run: npm run render:acting:landscape -- --gl=swangle --concurrency=2 --log=error
+        run: npm run render:acting:landscape -- --gl=swangle --concurrency=2 --log=info
 
       - name: Upload acting demo videos
         uses: actions/upload-artifact@v4
         with:
-          name: osrealitas-character-acting-v2-2
-          path: out/osrealitas-character-acting-*.mp4
+          name: osrealitas-stage-1-character-demos
+          path: |
+            out/osrealitas-character-interaction-*.mp4
+            out/osrealitas-character-acting-*.mp4
           if-no-files-found: error
           retention-days: 7

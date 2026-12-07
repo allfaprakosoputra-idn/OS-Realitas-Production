@@ -4,7 +4,7 @@ import {ThreeCanvas} from "@remotion/three";
 import {useThree} from "@react-three/fiber";
 import {useCurrentFrame,useVideoConfig} from "remotion";
 import {IllustratedCharacter2D} from "./components/IllustratedCharacter2D";
-import {LayeredCharacterRig3D,CharacterOutfit3D,CharacterExpression3D,CharacterRigAction,CharacterHandPose,CharacterPropHand} from "./characters/LayeredCharacterRig3D";
+import {LayeredCharacterRig3D,CharacterOutfit3D,CharacterExpression3D,CharacterRigAction,CharacterHandPose,CharacterPropHand,getRigPropAnchorWorldPosition} from "./characters/LayeredCharacterRig3D";
 import {StoryProp3D,StoryPropKind} from "./components/StoryProp3D";
 import {NarrativeEnvironment3D} from "./environments/NarrativeEnvironment3D";
 import {WesternTownEnvironment3D} from "./environments/WesternTownEnvironment3D";
@@ -33,12 +33,22 @@ type SecondaryCharacterConfig = {
 
 type TransferPropConfig = {
   kind: StoryPropKind;
-  from: [number,number,number];
-  to: [number,number,number];
+  /** Optional explicit endpoints; by default endpoints are sampled from donor/receiver wrist transforms. */
+  from?: [number,number,number];
+  to?: [number,number,number];
   startFrame?: number;
   durationInFrames?: number;
   scale?: number;
   arcHeight?: number;
+};
+
+type PlacePropConfig = {
+  kind: StoryPropKind;
+  /** World-space prop origin at the end of the place action. */
+  position: [number,number,number];
+  releaseAt?: number;
+  scale?: number;
+  rotationY?: number;
 };
 
 type Props = {
@@ -61,6 +71,7 @@ type Props = {
   actingDurationInFrames?: number;
   secondaryCharacter?: SecondaryCharacterConfig;
   transferProp?: TransferPropConfig;
+  placeProp?: PlacePropConfig;
 };
 
 const CameraController: React.FC<{
@@ -102,21 +113,72 @@ const HeldProp: React.FC<{kind:StoryPropKind;scale?:number}> = ({kind,scale}) =>
   <StoryProp3D kind={kind} position={[0,0,0]} scale={scale??propScaleFor(kind)}/>
 );
 
-const AnimatedTransferProp:React.FC<{config:TransferPropConfig}> = ({config}) => {
+const AnimatedTransferProp:React.FC<{
+  config:TransferPropConfig;
+  from:[number,number,number];
+  to:[number,number,number];
+}> = ({config,from,to}) => {
   const frame=useCurrentFrame();
   const start=config.startFrame??0;
   const duration=Math.max(1,config.durationInFrames??45);
   const raw=Math.max(0,Math.min(1,(frame-start)/duration));
-  const progress=raw*raw*(3-2*raw);
+  const progress=raw*raw*raw*(raw*(raw*6-15)+10);
   const finished=frame>=start+duration;
   if(frame<start || finished) return null;
   const position:[number,number,number]=[
-    config.from[0]+(config.to[0]-config.from[0])*progress,
-    config.from[1]+(config.to[1]-config.from[1])*progress
+    from[0]+(to[0]-from[0])*progress,
+    from[1]+(to[1]-from[1])*progress
       + Math.sin(progress*Math.PI)*(config.arcHeight??0.38),
-    config.from[2]+(config.to[2]-config.from[2])*progress,
+    from[2]+(to[2]-from[2])*progress,
   ];
   return <StoryProp3D kind={config.kind} position={position} scale={config.scale??propScaleFor(config.kind)}/>;
+};
+
+
+const AnimatedPlaceProp:React.FC<{
+  config:PlacePropConfig;
+  from:[number,number,number];
+  releaseFrame:number;
+  endFrame:number;
+}> = ({config,from,releaseFrame,endFrame}) => {
+  const frame=useCurrentFrame();
+  if(frame<releaseFrame) return null;
+  const raw=Math.max(0,Math.min(1,(frame-releaseFrame)/Math.max(1,endFrame-releaseFrame)));
+  const progress=raw*raw*raw*(raw*(raw*6-15)+10);
+  const contactArc=Math.sin(progress*Math.PI)*0.025;
+  const position:[number,number,number]=[
+    from[0]+(config.position[0]-from[0])*progress,
+    from[1]+(config.position[1]-from[1])*progress+contactArc,
+    from[2]+(config.position[2]-from[2])*progress,
+  ];
+  return (
+    <StoryProp3D
+      kind={config.kind}
+      position={position}
+      scale={config.scale??propScaleFor(config.kind)}
+      rotationY={config.rotationY??0}
+    />
+  );
+};
+
+const AnimatedPickupProp:React.FC<{
+  kind:StoryPropKind;
+  from:[number,number,number];
+  to:[number,number,number];
+  startFrame:number;
+  contactFrame:number;
+  scale:number;
+}> = ({kind,from,to,startFrame,contactFrame,scale}) => {
+  const frame=useCurrentFrame();
+  if(frame>=contactFrame) return null;
+  const raw=Math.max(0,Math.min(1,(frame-startFrame)/Math.max(1,contactFrame-startFrame)));
+  const progress=raw*raw*raw*(raw*(raw*6-15)+10);
+  const position:[number,number,number]=[
+    from[0]+(to[0]-from[0])*progress,
+    from[1]+(to[1]-from[1])*progress+Math.sin(progress*Math.PI)*0.045,
+    from[2]+(to[2]-from[2])*progress,
+  ];
+  return <StoryProp3D kind={kind} position={position} scale={scale}/>;
 };
 
 const heldPropFor = (environment:WorldEnvironment):StoryPropKind|undefined => {
@@ -219,12 +281,34 @@ export const WorldScene:React.FC<Props> = ({
   actingDurationInFrames=90,
   secondaryCharacter,
   transferProp,
+  placeProp,
 }) => {
   const frame=useCurrentFrame();
   const {width,height}=useVideoConfig();
   const isPortrait=height>width;
   const kit=WORLD_KITS[environment];
-  const baseCamera=getStoryWorldCamera(frame,width,height,environment);
+  const primaryPosition=characterPosition??(secondaryCharacter?[-1.05,0,1.4] as [number,number,number]:[0,0,1.4] as [number,number,number]);
+  const secondaryPosition=secondaryCharacter?.position??[1.05,0,1.4] as [number,number,number];
+
+  // Stretch the world-shot grammar across each short acting clip instead of
+  // leaving 90-frame actions stuck on the opening two camera beats.
+  const actionCameraRanges:Partial<Record<ActingClip,[number,number]>> = {
+    pickup:[24,121],
+    place:[24,121],
+    "handover-give":[0,87],
+    "handover-receive":[0,87],
+    talk:[42,121],
+    explain:[42,121],
+    think:[42,121],
+    "sit-down":[0,87],
+    "stand-up":[0,87],
+  };
+  const cameraRange=actingClip ? actionCameraRanges[actingClip] : undefined;
+  const actionProgress=Math.max(0,Math.min(1,(frame-actingStartFrame)/Math.max(1,actingDurationInFrames-1)));
+  const cameraFrame=cameraRange
+    ? Math.round(cameraRange[0]+(cameraRange[1]-cameraRange[0])*actionProgress)
+    : frame;
+  const baseCamera=getStoryWorldCamera(cameraFrame,width,height,environment);
   const camera=secondaryCharacter ? (() => {
     const adjusted=new THREE.PerspectiveCamera(
       Math.max(baseCamera.fov,isPortrait?50:44),
@@ -234,7 +318,24 @@ export const WorldScene:React.FC<Props> = ({
     );
     adjusted.position.set(...baseCamera.position);
     adjusted.position.z+=isPortrait?0.9:0.45;
-    adjusted.lookAt(new THREE.Vector3(0,1.8,baseCamera.shot.target[2]));
+    const midpoint=new THREE.Vector3(
+      (primaryPosition[0]+secondaryPosition[0])/2,
+      1.45,
+      (primaryPosition[2]+secondaryPosition[2])/2,
+    );
+    adjusted.lookAt(midpoint);
+    return {
+      ...baseCamera,
+      position:[adjusted.position.x,adjusted.position.y,adjusted.position.z] as [number,number,number],
+      rotation:[adjusted.rotation.x,adjusted.rotation.y,adjusted.rotation.z] as [number,number,number],
+      fov:adjusted.fov,
+    };
+  })() : actingClip ? (() => {
+    const adjusted=new THREE.PerspectiveCamera(baseCamera.fov,width/height,0.1,140);
+    const oldTarget=new THREE.Vector3(...baseCamera.shot.target);
+    const actionTarget=new THREE.Vector3(primaryPosition[0],1.55,primaryPosition[2]);
+    adjusted.position.set(...baseCamera.position).sub(oldTarget).add(actionTarget);
+    adjusted.lookAt(actionTarget);
     return {
       ...baseCamera,
       position:[adjusted.position.x,adjusted.position.y,adjusted.position.z] as [number,number,number],
@@ -246,14 +347,81 @@ export const WorldScene:React.FC<Props> = ({
   const resolvedWardrobe=wardrobe??kit.defaultWardrobe;
   const transferStart=transferProp?.startFrame??0;
   const transferDuration=Math.max(1,transferProp?.durationInFrames??45);
-  const transferFinished=Boolean(transferProp && frame>=transferStart+transferDuration);
+  const transferEndFrame=transferStart+transferDuration;
+  const transferFinished=Boolean(transferProp && frame>=transferEndFrame);
   const transferInFlight=Boolean(transferProp && frame>=transferStart && !transferFinished);
-  const held=transferProp ? undefined : (heldPropKind??heldPropFor(environment));
+  const held=transferProp ? undefined : (heldPropKind??placeProp?.kind??heldPropFor(environment));
   const donorTransferProp=Boolean(transferProp && frame<transferStart);
   const receiverTransferProp=Boolean(transferProp && transferFinished);
-  const primaryPosition=characterPosition??(secondaryCharacter?[-1.05,0,1.4] as [number,number,number]:[0,0,1.4] as [number,number,number]);
   const resolvedAction=action??(frame>=58&&frame<86?"offer":frame>=100&&frame<122?"point":"idle");
   const resolvedExpression=expression==="deadpan" && frame>=58 && frame<86 ? "friendly" : expression;
+  const primaryRigActionAt=(atFrame:number):CharacterRigAction =>
+    rigAction??actionToRig(action??(atFrame>=58&&atFrame<86?"offer":atFrame>=100&&atFrame<122?"point":"idle"));
+  const primaryCameraPosition=camera.position;
+
+  // Re-sample both wrist anchors on every frame. This keeps the prop attached
+  // to the donor while reaching and to the receiver while closing the hand,
+  // instead of flying between two frozen wrist positions.
+  const transferFrom=transferProp
+    ? transferProp.from??getRigPropAnchorWorldPosition({
+        position:primaryPosition,
+        cameraPosition:primaryCameraPosition,
+        hand:propHand,
+        frame,
+        actingClip:actingClip??"handover-give",
+        actingStartFrame,
+        actingDurationInFrames,
+        action:primaryRigActionAt(frame),
+        seed:11,
+      })
+    : undefined;
+  const transferTo=transferProp
+    ? transferProp.to??getRigPropAnchorWorldPosition({
+        position:secondaryPosition,
+        cameraPosition:primaryCameraPosition,
+        hand:secondaryCharacter?.propHand??"left",
+        frame,
+        actingClip:secondaryCharacter?.actingClip??"handover-receive",
+        actingStartFrame:secondaryCharacter?.actingStartFrame??0,
+        actingDurationInFrames:secondaryCharacter?.actingDurationInFrames??90,
+        action:secondaryCharacter?.rigAction??actionToRig(secondaryCharacter?.action??"idle"),
+        seed:17,
+      })
+    : undefined;
+
+  const pickupContactFrame=actingStartFrame+Math.ceil((actingDurationInFrames-1)*0.62);
+  // Track the live wrist during the reach so the free prop converges with
+  // the hand at contact instead of following a frozen endpoint.
+  const pickupPosition=actingClip==="pickup" && heldPropKind
+    ? getRigPropAnchorWorldPosition({
+        position:primaryPosition,
+        cameraPosition:primaryCameraPosition,
+        hand:propHand,
+        frame,
+        actingClip:"pickup",
+        actingStartFrame,
+        actingDurationInFrames,
+        action:primaryRigActionAt(frame),
+        seed:11,
+      })
+    : undefined;
+
+  const placeReleaseAt=Math.max(0,Math.min(1,placeProp?.releaseAt??0.78));
+  const placeReleaseFrame=actingStartFrame+Math.ceil((actingDurationInFrames-1)*placeReleaseAt);
+  const placeEndFrame=actingStartFrame+actingDurationInFrames-1;
+  const placedPropFrom=actingClip==="place" && placeProp
+    ? getRigPropAnchorWorldPosition({
+        position:primaryPosition,
+        cameraPosition:primaryCameraPosition,
+        hand:propHand,
+        frame:placeReleaseFrame,
+        actingClip:"place",
+        actingStartFrame,
+        actingDurationInFrames,
+        action:primaryRigActionAt(placeReleaseFrame),
+        seed:11,
+      })
+    : undefined;
 
   return (
     <ThreeCanvas
@@ -296,15 +464,27 @@ export const WorldScene:React.FC<Props> = ({
           frame={frame}
         />
       ):null}
-      {actingClip==="pickup" && heldPropKind
-        && frame - actingStartFrame < actingDurationInFrames * 0.62 ? (
-          <StoryProp3D
-            kind={heldPropKind}
-            position={[primaryPosition[0]+0.485,1.03,primaryPosition[2]+0.22]}
-            scale={propScaleFor(heldPropKind)}
+      {actingClip==="pickup" && heldPropKind && pickupPosition ? (
+        <AnimatedPickupProp
+          kind={heldPropKind}
+          from={[1.45,0.995,1.2]}
+          to={pickupPosition}
+          startFrame={actingStartFrame}
+          contactFrame={pickupContactFrame}
+          scale={propScaleFor(heldPropKind)}
+        />
+      ) : null}
+      {transferProp && transferInFlight && transferFrom && transferTo
+        ? <AnimatedTransferProp config={transferProp} from={transferFrom} to={transferTo}/>
+        : null}
+      {actingClip==="place" && placeProp && placedPropFrom
+        ? <AnimatedPlaceProp
+            config={placeProp}
+            from={placedPropFrom}
+            releaseFrame={placeReleaseFrame}
+            endFrame={placeEndFrame}
           />
-        ) : null}
-      {transferProp && transferInFlight ? <AnimatedTransferProp config={transferProp}/> : null}
+        : null}
       {characterMode==="layered-rig" ? (
         <LayeredCharacterRig3D
           position={primaryPosition}
@@ -320,6 +500,8 @@ export const WorldScene:React.FC<Props> = ({
           handPose={handPose??(held?"grip":"dot")}
           propHand={propHand}
           heldProp={held
+            && !(actingClip==="pickup" && frame<pickupContactFrame)
+            && !(actingClip==="place" && placeProp && frame>=placeReleaseFrame)
             ? <HeldProp kind={held}/>
             : donorTransferProp && transferProp
               ? <HeldProp kind={transferProp.kind} scale={transferProp.scale??propScaleFor(transferProp.kind)}/>
