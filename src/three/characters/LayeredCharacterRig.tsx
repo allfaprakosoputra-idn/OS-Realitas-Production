@@ -1,6 +1,5 @@
 import React, {CSSProperties, ReactNode} from "react";
 import {useCurrentFrame} from "remotion";
-import manifest from "./character-rig-v2/manifest.json";
 import poseLibrary from "./character-rig-v2/poses.json";
 import {CharacterLayer} from "./CharacterLayer";
 
