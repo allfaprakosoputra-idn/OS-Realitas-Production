@@ -1,16 +1,25 @@
-import React from "react";
 import * as THREE from "three";
-import {Easing, interpolate, useCurrentFrame, useVideoConfig} from "remotion";
+import {Easing, interpolate} from "remotion";
+
+export type CinematicCameraConfig = {
+  position: [number, number, number];
+  rotation: [number, number, number];
+  fov: number;
+  near: number;
+  far: number;
+};
 
 /**
- * Frame-deterministic camera path.
- * The same frame always produces the same camera transform.
+ * Pure, frame-deterministic camera path.
+ * The same frame and composition dimensions always return the same camera.
  */
-export const CinematicCameraRig: React.FC = () => {
-  const frame = useCurrentFrame();
-  const {width, height, durationInFrames} = useVideoConfig();
+export const getCinematicCamera = (
+  frame: number,
+  width: number,
+  height: number,
+  durationInFrames: number,
+): CinematicCameraConfig => {
   const isPortrait = height > width;
-
   const progress = interpolate(
     frame,
     [0, Math.max(1, durationInFrames - 1)],
@@ -25,21 +34,15 @@ export const CinematicCameraRig: React.FC = () => {
     interpolate(eased, [0, 1], [9.2, 8.0]),
   );
   const lookTarget = new THREE.Vector3(0, isPortrait ? 0.04 : 0.12, 0);
-  const lookMatrix = new THREE.Matrix4().lookAt(
-    cameraPosition,
-    lookTarget,
-    new THREE.Vector3(0, 1, 0),
-  );
-  const cameraRotation = new THREE.Euler().setFromRotationMatrix(lookMatrix);
+  const camera = new THREE.PerspectiveCamera(isPortrait ? 42 : 38, width / height, 0.1, 100);
+  camera.position.copy(cameraPosition);
+  camera.lookAt(lookTarget);
 
-  return (
-    <perspectiveCamera
-      makeDefault
-      position={[cameraPosition.x, cameraPosition.y, cameraPosition.z]}
-      rotation={[cameraRotation.x, cameraRotation.y, cameraRotation.z]}
-      fov={isPortrait ? 42 : 38}
-      near={0.1}
-      far={100}
-    />
-  );
+  return {
+    position: [cameraPosition.x, cameraPosition.y, cameraPosition.z],
+    rotation: [camera.rotation.x, camera.rotation.y, camera.rotation.z],
+    fov: isPortrait ? 42 : 38,
+    near: 0.1,
+    far: 100,
+  };
 };
