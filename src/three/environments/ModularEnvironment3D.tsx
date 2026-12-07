@@ -99,7 +99,7 @@ const InteriorEnvironment: React.FC<{type: "kitchen"|"classroom"|"office"|"labor
             </group>
           ))}
           <StoryProp3D kind="desk" position={[0,0,3.8]}/>
-          <StoryProp3D kind="chair" position={[0,0,2.7]}/>
+          <StoryProp3D kind="chair" position={[0,0,4.15]}/>
         </>
       ):null}
       {type==="office"?(
