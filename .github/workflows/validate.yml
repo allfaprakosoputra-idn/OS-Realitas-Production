@@ -44,10 +44,10 @@ jobs:
       # Base render and Character Rig v2.1 portrait/landscape + prop-contact
       # tests passed in Actions run #100. This run focuses on the new acting clips.
       - name: Render character acting portrait demo
-        run: npm run render:acting:portrait -- --gl=swangle --concurrency=1 --log=error
+        run: npm run render:acting:portrait -- --gl=swangle --concurrency=2 --log=error
 
       - name: Render character acting landscape demo
-        run: npm run render:acting:landscape -- --gl=swangle --concurrency=1 --log=error
+        run: npm run render:acting:landscape -- --gl=swangle --concurrency=2 --log=error
 
       - name: Upload acting demo videos
         uses: actions/upload-artifact@v4

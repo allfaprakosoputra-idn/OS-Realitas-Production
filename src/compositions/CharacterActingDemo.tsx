@@ -23,7 +23,7 @@ const Label:React.FC<{eyebrow:string;title:string;detail:string;accent:string}> 
 
 export const CharacterActingDemo:React.FC=()=>(
   <AbsoluteFill style={{background:"#18222b"}}>
-    <Sequence from={0} durationInFrames={120}>
+    <Sequence from={0} durationInFrames={90}>
       <WorldScene
         environment="kitchen"
         characterMode="layered-rig"
@@ -31,7 +31,7 @@ export const CharacterActingDemo:React.FC=()=>(
         expression="thinking"
         rigAction="hold"
         actingClip="pickup"
-        actingDurationInFrames={120}
+        actingDurationInFrames={90}
         heldPropKind="mug"
         handPose="open"
       />
@@ -43,7 +43,7 @@ export const CharacterActingDemo:React.FC=()=>(
       />
     </Sequence>
 
-    <Sequence from={120} durationInFrames={120}>
+    <Sequence from={90} durationInFrames={90}>
       <WorldScene
         environment="kitchen"
         characterMode="layered-rig"
@@ -51,14 +51,14 @@ export const CharacterActingDemo:React.FC=()=>(
         expression="friendly"
         rigAction="hold"
         actingClip="handover-give"
-        actingDurationInFrames={120}
+        actingDurationInFrames={90}
         characterPosition={[-1.05,0,1.4]}
         secondaryCharacter={{
           wardrobe:"student",
           expression:"happy",
           position:[1.05,0,1.4],
           actingClip:"handover-receive",
-          actingDurationInFrames:120,
+          actingDurationInFrames:90,
           handPose:"open",
           propHand:"left",
         }}
@@ -66,8 +66,8 @@ export const CharacterActingDemo:React.FC=()=>(
           kind:"mug",
           from:[-0.70,1.16,1.52],
           to:[0.70,1.16,1.52],
-          startFrame:24,
-          durationInFrames:70,
+          startFrame:18,
+          durationInFrames:52,
           arcHeight:0.35,
           scale:0.56,
         }}
@@ -80,7 +80,7 @@ export const CharacterActingDemo:React.FC=()=>(
       />
     </Sequence>
 
-    <Sequence from={240} durationInFrames={120}>
+    <Sequence from={180} durationInFrames={90}>
       <WorldScene
         environment="classroom"
         characterMode="layered-rig"
@@ -88,7 +88,7 @@ export const CharacterActingDemo:React.FC=()=>(
         expression="thinking"
         rigAction="sit"
         actingClip="sit-down"
-        actingDurationInFrames={120}
+        actingDurationInFrames={90}
       />
       <Label
         eyebrow="OS.REALITAS / BODY ACTING"

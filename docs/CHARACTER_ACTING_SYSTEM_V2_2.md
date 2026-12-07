@@ -61,7 +61,7 @@ Example:
 - `OSRealitasCharacterActingPortrait`
 - `OSRealitasCharacterActingLandscape`
 
-The demo includes pickup, two-character handover and sit-down clips. During handover the object follows three ownership phases: attached to the donor before transfer, free in a curved world-space path during transfer, then attached to the receiver after arrival. The transfer start/end coordinates are aligned with the two wrist anchors for the current front-facing character view.
+The demo is a 9-second sequence (three 3-second actions): pickup, two-character handover and sit-down. During handover the object follows three ownership phases: attached to the donor before transfer, free in a curved world-space path during transfer, then attached to the receiver after arrival. The transfer start/end coordinates are aligned with the two wrist anchors for the current front-facing character view.
 
 ## Render
 
