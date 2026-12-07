@@ -144,10 +144,11 @@ const AnimatedPlaceProp:React.FC<{
   const frame=useCurrentFrame();
   if(frame<releaseFrame) return null;
   const raw=Math.max(0,Math.min(1,(frame-releaseFrame)/Math.max(1,endFrame-releaseFrame)));
-  const progress=raw*raw*(3-2*raw);
+  const progress=raw*raw*raw*(raw*(raw*6-15)+10);
+  const contactArc=Math.sin(progress*Math.PI)*0.025;
   const position:[number,number,number]=[
     from[0]+(config.position[0]-from[0])*progress,
-    from[1]+(config.position[1]-from[1])*progress,
+    from[1]+(config.position[1]-from[1])*progress+contactArc,
     from[2]+(config.position[2]-from[2])*progress,
   ];
   return (
@@ -171,10 +172,10 @@ const AnimatedPickupProp:React.FC<{
   const frame=useCurrentFrame();
   if(frame>=contactFrame) return null;
   const raw=Math.max(0,Math.min(1,(frame-startFrame)/Math.max(1,contactFrame-startFrame)));
-  const progress=raw*raw*(3-2*raw);
+  const progress=raw*raw*raw*(raw*(raw*6-15)+10);
   const position:[number,number,number]=[
     from[0]+(to[0]-from[0])*progress,
-    from[1]+(to[1]-from[1])*progress,
+    from[1]+(to[1]-from[1])*progress+Math.sin(progress*Math.PI)*0.045,
     from[2]+(to[2]-from[2])*progress,
   ];
   return <StoryProp3D kind={kind} position={position} scale={scale}/>;
@@ -389,16 +390,18 @@ export const WorldScene:React.FC<Props> = ({
     : undefined;
 
   const pickupContactFrame=actingStartFrame+Math.ceil((actingDurationInFrames-1)*0.62);
+  // Track the live wrist during the reach so the free prop converges with
+  // the hand at contact instead of following a frozen endpoint.
   const pickupPosition=actingClip==="pickup" && heldPropKind
     ? getRigPropAnchorWorldPosition({
         position:primaryPosition,
         cameraPosition:primaryCameraPosition,
         hand:propHand,
-        frame:pickupContactFrame,
+        frame,
         actingClip:"pickup",
         actingStartFrame,
         actingDurationInFrames,
-        action:primaryRigActionAt(pickupContactFrame),
+        action:primaryRigActionAt(frame),
         seed:11,
       })
     : undefined;
