@@ -12,9 +12,9 @@ permissions:
 
 jobs:
   validate-and-render:
-    name: Validate and render both formats
+    name: Validate and render production + character rig demos
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -23,9 +23,16 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
 
-      - name: Install dependencies
+      - name: Install dependencies and extract original character SVGs
         run: npm install --no-audit --no-fund
+
+      - name: Verify character asset extraction
+        run: |
+          test "$(find public/assets/character-rig-v2/svg -type f -name '*.svg' | wc -l)" -eq 110
+          test -s src/three/characters/character-rig-v2/manifest.json
+          test -s src/three/characters/character-rig-v2/poses.json
 
       - name: Validate TypeScript and compositions
         run: npm run validate
@@ -38,6 +45,12 @@ jobs:
 
       - name: Render landscape smoke test
         run: npm run render:landscape -- --gl=swangle --concurrency=1 --log=error
+
+      - name: Render character rig portrait demo
+        run: npm run render:character:portrait -- --gl=swangle --concurrency=1 --log=error
+
+      - name: Render character rig landscape demo
+        run: npm run render:character:landscape -- --gl=swangle --concurrency=1 --log=error
 
       - name: Upload smoke-test videos
         uses: actions/upload-artifact@v4

@@ -134,3 +134,19 @@ Use `useCurrentFrame()` and derive visual changes from the frame. Do not drive r
 ## Current maturity
 
 The universal character painter, wardrobe API, environment catalog, camera grammar and reusable prop primitives are now integrated. Western town, ship and casino have the most developed procedural sets. Other environment keys are first-pass modular blockouts and still need more detailed set dressing, material variation, hero props, lighting polish and visual review. The current painter is a procedural drawing system, not a collection of independently authored PNG parts or a full sprite-sheet turn rig.
+
+
+
+## Character Rig v2 — integrated Remotion puppet
+
+The original 110-layer SVG character pack is stored in the repository as a compressed source bundle and is automatically expanded by `npm install` into `public/assets/character-rig-v2/svg/`. The integrated runtime assembles the SVG layers on one fixed artboard, with nested elbow, wrist, knee and ankle pivots.
+
+- `src/three/characters/CharacterLayer.tsx`: one vector layer on the shared artboard.
+- `src/three/characters/LayeredCharacterRig.tsx`: reusable 2D cutout puppet with wardrobe, expression, pose and action props.
+- `scripts/extract-character-assets.mjs`: extracts the compressed SVG bundle into runtime assets.
+- `src/compositions/CharacterRigDemo.tsx`: five-wardrobe technical demo.
+- New compositions: `OSRealitasCharacterRigPortrait` and `OSRealitasCharacterRigLandscape`.
+
+Run `npm install`, then `npm run render:character:portrait` or `npm run render:character:landscape`. See [Character Rig v2 integration notes](docs/CHARACTER_RIG_V2_INTEGRATION.md).
+
+The integrated rig is a rigid 2D cutout puppet starter. It is not full mesh deformation; elbow/knee gap fixes, additional hand poses and profile views remain future work.
