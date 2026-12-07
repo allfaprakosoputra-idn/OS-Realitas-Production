@@ -1,16 +1,34 @@
 import React from "react";
 import {ThreeCanvas} from "@remotion/three";
 import {useCurrentFrame, useVideoConfig} from "remotion";
-import {getCinematicCamera} from "./components/CinematicCameraRig";
+import {
+  CameraMotionPreset,
+  getCinematicCamera,
+} from "./components/CinematicCameraRig";
 import {EnvironmentGenerator} from "./components/EnvironmentGenerator";
 import {LightingRig} from "./components/LightingRig";
 import {Character2DPlaceholder} from "./components/Character2DPlaceholder";
 
-export const WorldScene: React.FC = () => {
+type WorldSceneProps = {
+  cameraMotion?: CameraMotionPreset;
+  cameraIntensity?: number;
+};
+
+export const WorldScene: React.FC<WorldSceneProps> = ({
+  cameraMotion = "cinematic",
+  cameraIntensity = 1,
+}) => {
   const frame = useCurrentFrame();
   const {width, height, durationInFrames} = useVideoConfig();
   const isPortrait = height > width;
-  const camera = getCinematicCamera(frame, width, height, durationInFrames);
+  const camera = getCinematicCamera(
+    frame,
+    width,
+    height,
+    durationInFrames,
+    cameraMotion,
+    cameraIntensity,
+  );
 
   return (
     <ThreeCanvas
