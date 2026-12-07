@@ -1,3 +1,5 @@
+> **Current default:** This repository's active visual direction is a 2D illustrated character in a fully 3D world. The western cowboy painter and world are documented in [WESTERN_2D_CHARACTER_3D_WORLD.md](./WESTERN_2D_CHARACTER_3D_WORLD.md). The earlier Canvas2D and procedural 3D character paths remain available as separate experiments.
+
 > **Status:** This document records the original Canvas2D billboard implementation (v1/v2). It remains available as a legacy/optional rendering path. The default scene now uses the true 3D mesh rig documented in [VIRAL_STORY_VISUAL_PIPELINE.md](./VIRAL_STORY_VISUAL_PIPELINE.md) and implemented in `StylizedCharacter3D.tsx`.
 
 # Character Engine v1 — 2D ink character in a 3D world
