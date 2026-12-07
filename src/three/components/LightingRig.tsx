@@ -6,9 +6,20 @@ export const LightingRig: React.FC = () => {
     <>
       <ambientLight intensity={0.72} color="#DDE3F0" />
       <directionalLight
+        castShadow
         position={[4, 7, 5]}
         intensity={2.15}
         color="#FFF1D5"
+        shadow-mapSize-width={2048}
+        shadow-mapSize-height={2048}
+        shadow-camera-near={0.1}
+        shadow-camera-far={40}
+        shadow-camera-left={-9}
+        shadow-camera-right={9}
+        shadow-camera-top={9}
+        shadow-camera-bottom={-9}
+        shadow-bias={-0.00015}
+        shadow-normalBias={0.025}
       />
       <pointLight
         position={[-3.5, 2.2, 1.5]}
