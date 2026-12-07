@@ -122,3 +122,31 @@ Gunakan `useCurrentFrame()` dan turunkan seluruh transform dari nomor frame. `@r
 ## Status
 
 Scene Engine v1 dan Character Engine v1 telah diintegrasikan ke dalam scene demo. Pipeline GitHub Actions memvalidasi TypeScript, mendeteksi composition Remotion, dan melakukan smoke render portrait serta landscape. Hasil render perlu dicek secara visual untuk menyempurnakan framing, shadow, dan pose sebelum aset dan aksi karakter berikutnya dibangun.
+
+
+## Character Engine v2
+
+Character Engine v2 adds reusable role presets and modular character details while preserving the 2D-illustration-in-3D-world method.
+
+**Preset roles:** `narrator`, `analyst`, `researcher`, `authority`, and `student`.
+
+**Appearance layers:** hair style, facial hair, glasses, outfit details, skin/clothing palette, and body build.
+
+**Acting controls:** poses `arms-crossed`, `hands-on-hips`, `thinking`, and `presenting`, alongside the original `idle`, `walk`, `point`, and `react` actions.
+
+**Voice-over timing:** `characterTimeline.ts` maps inclusive-start / exclusive-end frame cues to expression, pose, action, and manual mouth shapes. Mouth shapes (`closed`, `open`, `wide`, `round`) are simple manually keyed viseme-like drawings, not automatic phoneme detection.
+
+Example:
+
+```tsx
+<StickmanCharacter
+  preset="analyst"
+  cues={[
+    {start: 0, end: 45, pose: "thinking", expression: "dazed", mouthShape: "closed"},
+    {start: 45, end: 90, pose: "presenting", expression: "stern", mouthShape: "wide"},
+    {start: 90, end: 135, action: "walk", mouthShape: "round"},
+  ]}
+/>
+```
+
+See [Character Engine technical notes](docs/CHARACTER_ENGINE.md) for props, cue behavior, and known limitations.
