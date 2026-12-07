@@ -26,7 +26,7 @@ export type ActingState = {
   leftHand: ActingHandPose;
   rightHand: ActingHandPose;
   propOffset: [number, number, number];
-  propOpacity: number;
+  propScale: number;
   gaze: number;
   mouthOpen: number;
 };
@@ -51,18 +51,19 @@ const neutral: ActingState = {
   leftHand: "dot",
   rightHand: "dot",
   propOffset: [0.045, -0.105, 0.12],
-  propOpacity: 1,
+  propScale: 1,
   gaze: 0,
   mouthOpen: 0,
 };
 
 const clips: Record<ActingClip, Keyframe[]> = {
   pickup: [
-    {at:0,state:{head:0.04,gaze:-0.1}},
-    {at:0.2,state:{head:0.12,gaze:-0.25,bodyLean:0.06,right_upper_arm:0.28,right_forearm:0.3,rightHand:"open"}},
-    {at:0.42,state:{head:0.18,gaze:-0.38,bodyLean:0.13,right_upper_arm:0.62,right_forearm:0.55,rightHand:"open",propOffset:[0.26,-0.3,0.08]}},
-    {at:0.56,state:{head:0.1,gaze:-0.18,bodyLean:0.08,right_upper_arm:0.48,right_forearm:0.34,rightHand:"grip",propOffset:[0.18,-0.23,0.1]}},
-    {at:0.8,state:{head:-0.02,gaze:0,bodyLean:0.02,right_upper_arm:0.28,right_forearm:0.18,rightHand:"grip",propOffset:[0.07,-0.13,0.12]}},
+    {at:0,state:{head:0.04,gaze:-0.1,propScale:0,propOffset:[0.18,-0.23,0.1]}},
+    {at:0.2,state:{head:0.12,gaze:-0.25,bodyLean:0.06,right_upper_arm:0.28,right_forearm:0.3,rightHand:"open",propScale:0}},
+    {at:0.42,state:{head:0.18,gaze:-0.38,bodyLean:0.13,right_upper_arm:0.62,right_forearm:0.55,rightHand:"open",propScale:0,propOffset:[0.18,-0.23,0.1]}},
+    {at:0.56,state:{head:0.1,gaze:-0.18,bodyLean:0.08,right_upper_arm:0.48,right_forearm:0.34,rightHand:"grip",propScale:0,propOffset:[0.18,-0.23,0.1]}},
+    {at:0.62,state:{right_upper_arm:0.42,right_forearm:0.28,rightHand:"grip",propScale:1,propOffset:[0.17,-0.22,0.11]}},
+    {at:0.8,state:{head:-0.02,gaze:0,bodyLean:0.02,right_upper_arm:0.28,right_forearm:0.18,rightHand:"grip",propScale:1,propOffset:[0.07,-0.13,0.12]}},
     {at:1,state:{head:0,gaze:0,right_upper_arm:0.16,right_forearm:0.08,rightHand:"grip",propOffset:[0.045,-0.105,0.12]}},
   ],
   place: [
@@ -121,33 +122,59 @@ const clips: Record<ActingClip, Keyframe[]> = {
 const ease = (value: number): number => value * value * (3 - 2 * value);
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 
-const interpolateState = (
-  from: ActingState,
-  to: Partial<ActingState>,
-  progress: number,
-): ActingState => {
-  const result = {...from};
-  for (const key of Object.keys(to) as (keyof ActingState)[]) {
-    const a = from[key];
-    const b = to[key];
-    if (key === "leftHand" || key === "rightHand") {
-      (result as any)[key] = progress < 0.5 ? a : b;
-    } else if (key === "propOffset") {
-      const start = a as [number, number, number];
-      const end = b as [number, number, number];
-      result.propOffset = [
-        lerp(start[0], end[0], progress),
-        lerp(start[1], end[1], progress),
-        lerp(start[2], end[2], progress),
-      ];
-    } else {
-      (result as any)[key] = lerp(a as number, b as number, progress);
-    }
-  }
-  return result;
+const resolveKeyframes = (keyframes: Keyframe[]) => {
+  let accumulated: ActingState = {
+    ...neutral,
+    propOffset: [...neutral.propOffset],
+  };
+
+  return keyframes.map((keyframe) => {
+    accumulated = {
+      ...accumulated,
+      ...keyframe.state,
+      propOffset: keyframe.state.propOffset
+        ? [...keyframe.state.propOffset]
+        : [...accumulated.propOffset],
+    };
+    return {
+      at: keyframe.at,
+      state: {
+        ...accumulated,
+        propOffset: [...accumulated.propOffset],
+      },
+    };
+  });
 };
 
-/** Resolve an acting clip to a deterministic frame state; no timers or imperative animation. */
+const interpolateResolved = (
+  from: ActingState,
+  to: ActingState,
+  progress: number,
+): ActingState => ({
+  rootY: lerp(from.rootY, to.rootY, progress),
+  bodyLean: lerp(from.bodyLean, to.bodyLean, progress),
+  head: lerp(from.head, to.head, progress),
+  left_upper_arm: lerp(from.left_upper_arm, to.left_upper_arm, progress),
+  left_forearm: lerp(from.left_forearm, to.left_forearm, progress),
+  right_upper_arm: lerp(from.right_upper_arm, to.right_upper_arm, progress),
+  right_forearm: lerp(from.right_forearm, to.right_forearm, progress),
+  left_thigh: lerp(from.left_thigh, to.left_thigh, progress),
+  left_shin: lerp(from.left_shin, to.left_shin, progress),
+  right_thigh: lerp(from.right_thigh, to.right_thigh, progress),
+  right_shin: lerp(from.right_shin, to.right_shin, progress),
+  leftHand: progress < 0.5 ? from.leftHand : to.leftHand,
+  rightHand: progress < 0.5 ? from.rightHand : to.rightHand,
+  propOffset: [
+    lerp(from.propOffset[0], to.propOffset[0], progress),
+    lerp(from.propOffset[1], to.propOffset[1], progress),
+    lerp(from.propOffset[2], to.propOffset[2], progress),
+  ],
+  propScale: lerp(from.propScale, to.propScale, progress),
+  gaze: lerp(from.gaze, to.gaze, progress),
+  mouthOpen: lerp(from.mouthOpen, to.mouthOpen, progress),
+});
+
+/** Resolve a clip to a deterministic, cumulative frame state. */
 export const getActingState = (
   clip: ActingClip,
   frame: number,
@@ -155,20 +182,19 @@ export const getActingState = (
 ): ActingState => {
   const safeDuration = Math.max(1, durationInFrames);
   const normalized = Math.max(0, Math.min(1, frame / (safeDuration - 1)));
-  const keyframes = clips[clip];
-  let left = keyframes[0];
-  let right = keyframes[keyframes.length - 1];
+  const frames = resolveKeyframes(clips[clip]);
+  let left = frames[0];
+  let right = frames[frames.length - 1];
 
-  for (let index = 0; index < keyframes.length - 1; index++) {
-    if (normalized >= keyframes[index].at && normalized <= keyframes[index + 1].at) {
-      left = keyframes[index];
-      right = keyframes[index + 1];
+  for (let index = 0; index < frames.length - 1; index++) {
+    if (normalized >= frames[index].at && normalized <= frames[index + 1].at) {
+      left = frames[index];
+      right = frames[index + 1];
       break;
     }
   }
 
   const span = Math.max(0.0001, right.at - left.at);
   const local = ease(Math.max(0, Math.min(1, (normalized - left.at) / span)));
-  const leftState = interpolateState(neutral, left.state, 1);
-  return interpolateState(leftState, right.state, local);
+  return interpolateResolved(left.state, right.state, local);
 };

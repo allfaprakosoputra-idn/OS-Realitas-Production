@@ -52,11 +52,11 @@ export const CharacterActingDemo:React.FC=()=>(
         rigAction="hold"
         actingClip="handover-give"
         actingDurationInFrames={120}
-        characterPosition={[-0.82,0,1.4]}
+        characterPosition={[-1.05,0,1.4]}
         secondaryCharacter={{
           wardrobe:"student",
           expression:"happy",
-          position:[0.82,0,1.4],
+          position:[1.05,0,1.4],
           actingClip:"handover-receive",
           actingDurationInFrames:120,
           handPose:"open",
@@ -64,10 +64,11 @@ export const CharacterActingDemo:React.FC=()=>(
         }}
         transferProp={{
           kind:"mug",
-          from:[-0.46,1.24,1.62],
-          to:[0.46,1.24,1.62],
+          from:[-0.75,1.24,1.62],
+          to:[0.75,1.24,1.62],
           startFrame:24,
           durationInFrames:70,
+          arcHeight:0.35,
           scale:0.56,
         }}
       />

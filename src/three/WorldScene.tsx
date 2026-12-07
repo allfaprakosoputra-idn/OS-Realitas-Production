@@ -38,6 +38,7 @@ type TransferPropConfig = {
   startFrame?: number;
   durationInFrames?: number;
   scale?: number;
+  arcHeight?: number;
 };
 
 type Props = {
@@ -109,7 +110,8 @@ const AnimatedTransferProp:React.FC<{config:TransferPropConfig}> = ({config}) =>
   const progress=raw*raw*(3-2*raw);
   const position:[number,number,number]=[
     config.from[0]+(config.to[0]-config.from[0])*progress,
-    config.from[1]+(config.to[1]-config.from[1])*progress,
+    config.from[1]+(config.to[1]-config.from[1])*progress
+      + Math.sin(progress*Math.PI)*(config.arcHeight??0.38),
     config.from[2]+(config.to[2]-config.from[2])*progress,
   ];
   return <StoryProp3D kind={config.kind} position={position} scale={config.scale??propScaleFor(config.kind)}/>;
@@ -220,11 +222,28 @@ export const WorldScene:React.FC<Props> = ({
   const {width,height}=useVideoConfig();
   const isPortrait=height>width;
   const kit=WORLD_KITS[environment];
-  const camera=getStoryWorldCamera(frame,width,height,environment);
+  const baseCamera=getStoryWorldCamera(frame,width,height,environment);
+  const camera=secondaryCharacter ? (() => {
+    const adjusted=new THREE.PerspectiveCamera(
+      Math.max(baseCamera.fov,isPortrait?50:44),
+      width/height,
+      0.1,
+      140,
+    );
+    adjusted.position.set(...baseCamera.position);
+    adjusted.position.z+=isPortrait?0.9:0.45;
+    adjusted.lookAt(new THREE.Vector3(0,1.8,baseCamera.shot.target[2]));
+    return {
+      ...baseCamera,
+      position:[adjusted.position.x,adjusted.position.y,adjusted.position.z] as [number,number,number],
+      rotation:[adjusted.rotation.x,adjusted.rotation.y,adjusted.rotation.z] as [number,number,number],
+      fov:adjusted.fov,
+    };
+  })() : baseCamera;
   const preset=characterPreset??kit.defaultCharacter;
   const resolvedWardrobe=wardrobe??kit.defaultWardrobe;
   const held=transferProp ? undefined : (heldPropKind??heldPropFor(environment));
-  const primaryPosition=characterPosition??(secondaryCharacter?[-0.82,0,1.4] as [number,number,number]:[0,0,1.4] as [number,number,number]);
+  const primaryPosition=characterPosition??(secondaryCharacter?[-1.05,0,1.4] as [number,number,number]:[0,0,1.4] as [number,number,number]);
   const resolvedAction=action??(frame>=58&&frame<86?"offer":frame>=100&&frame<122?"point":"idle");
   const resolvedExpression=expression==="deadpan" && frame>=58 && frame<86 ? "friendly" : expression;
 
@@ -269,6 +288,14 @@ export const WorldScene:React.FC<Props> = ({
           frame={frame}
         />
       ):null}
+      {actingClip==="pickup" && heldPropKind
+        && frame - actingStartFrame < actingDurationInFrames * 0.62 ? (
+          <StoryProp3D
+            kind={heldPropKind}
+            position={[primaryPosition[0]+0.485,1.03,primaryPosition[2]+0.22]}
+            scale={propScaleFor(heldPropKind)}
+          />
+        ) : null}
       {transferProp ? <AnimatedTransferProp config={transferProp}/> : null}
       {characterMode==="layered-rig" ? (
         <LayeredCharacterRig3D
@@ -308,7 +335,7 @@ export const WorldScene:React.FC<Props> = ({
       )}
       {characterMode==="layered-rig" && secondaryCharacter ? (
         <LayeredCharacterRig3D
-          position={secondaryCharacter.position??[0.82,0,1.4]}
+          position={secondaryCharacter.position??[1.05,0,1.4]}
           outfit={wardrobeToRig[secondaryCharacter.wardrobe]}
           expression={expressionToRig[secondaryCharacter.expression??"neutral"]}
           action={secondaryCharacter.rigAction??actionToRig(secondaryCharacter.action??"idle")}

@@ -25,11 +25,13 @@ All clip values interpolate from the Remotion frame. No browser timers or impera
 - `actingStartFrame`
 - `actingDurationInFrames`
 
-The clip drives head, arms, legs, wrist pose, body lean and held-prop offset.
+The clip drives head, arms, legs, wrist pose, body lean, gaze offset, held-prop scale and held-prop offset. Keyframe fields accumulate from earlier keyframes, so omitted values retain their previous state rather than snapping to neutral.
+
+For `pickup`, the scene keeps a 3D prop at its authored pickup position until the grip phase; the attached wrist prop then scales in at the matching contact offset. This is deterministic visual staging, not a physics pickup solver.
 
 ## Two-character interaction
 
-`WorldScene` accepts a `secondaryCharacter` configuration and a `transferProp` trajectory. This allows two independently dressed character rigs to share one environment while a 3D prop moves between them.
+`WorldScene` accepts a `secondaryCharacter` configuration and a `transferProp` trajectory. This allows two independently dressed character rigs to share one environment while a 3D prop follows a curved world-space transfer arc between them. Dual-character shots widen their camera framing for portrait and landscape output.
 
 Example:
 

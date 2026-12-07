@@ -381,7 +381,7 @@ export const LayeredCharacterRig3D: React.FC<LayeredCharacterRig3DProps> = ({
   const resolvedPropOffset = actingState?.propOffset
     ?? heldPropOffset
     ?? (propHand === "left" ? [-0.045, -0.105, 0.12] : [0.045, -0.105, 0.12]);
-  const propScale = actingState?.propOpacity ?? 1;
+  const heldObjectScale = actingState?.propScale ?? 1;
   const bodyLean = actingState?.bodyLean ?? 0;
 
   const renderHand = (side: CharacterPropHand) => {
@@ -402,7 +402,7 @@ export const LayeredCharacterRig3D: React.FC<LayeredCharacterRig3DProps> = ({
           <JointPatch color={sleeveColor} radius={0.031} z={0.075}/>
           <RigJoint anchor={wrist} parent={elbow} angle={0}>
             {heldProp && propHand === side ? (
-              <group position={resolvedPropOffset} scale={propScale}>
+              <group position={resolvedPropOffset} scale={heldObjectScale}>
                 {heldProp}
               </group>
             ) : null}
@@ -456,8 +456,18 @@ export const LayeredCharacterRig3D: React.FC<LayeredCharacterRig3DProps> = ({
       <RigJoint anchor={ANCHOR.head} angle={motion.head}>
         <SvgArtLayer id="base/head_base" anchor={ANCHOR.head} z={0.09} order={20}/>
         {hairId && hairId !== "hair/long" ? <SvgArtLayer id={hairId} anchor={ANCHOR.head} z={0.10} order={21}/> : null}
-        <SvgArtLayer id={`face/eyes/eyes_${expressionKey}`} anchor={ANCHOR.head} z={0.115} order={22}/>
-        <SvgArtLayer id={`face/brows/brows_${expressionKey}`} anchor={ANCHOR.head} z={0.12} order={23}/>
+        <SvgArtLayer
+          id={`face/eyes/eyes_${expressionKey}`}
+          anchor={[ANCHOR.head[0] + (actingState?.gaze ?? 0) * 18, ANCHOR.head[1]]}
+          z={0.115}
+          order={22}
+        />
+        <SvgArtLayer
+          id={`face/brows/brows_${expressionKey}`}
+          anchor={[ANCHOR.head[0] + (actingState?.gaze ?? 0) * 18, ANCHOR.head[1]]}
+          z={0.12}
+          order={23}
+        />
         <SvgArtLayer id={`face/mouths/mouth_${mouthKey}`} anchor={ANCHOR.head} z={0.125} order={24}/>
         {facialHairId ? <SvgArtLayer id={facialHairId} anchor={ANCHOR.head} z={0.13} order={25}/> : null}
         {accessoryId && ACCESSORY_ON_HEAD.has(accessoryId)
