@@ -89,3 +89,69 @@ This is a first usable character system, not a complete puppet/rig editor yet.
 - Visual framing, shadow softness and light response still need human review from the generated MP4s in both aspect ratios.
 
 The intention is to preserve the illustrated 2D identity while allowing the world, depth, camera and lighting to remain fully 3D.
+
+
+## Character Engine v2 — modular wardrobe, roles and frame cues
+
+v2 keeps the same 2D CanvasTexture on a Three.js billboard. It adds reusable layers and frame-level acting controls instead of replacing the 2D drawing approach with a 3D skeletal character.
+
+### Modular appearance
+
+- Hair: `none`, `short`, `side-part`, `messy`, `curly`, `long`, `cap`.
+- Facial hair: `none`, `stubble`, `mustache`, `beard`.
+- Glasses: `none`, `round`, `rectangular`.
+- Outfit details: `basic`, `hoodie`, `suit`, `uniform`, `lab-coat`.
+- Build: `adult`, `stout`, `kid`; colors and seed can be overridden individually.
+
+### Role presets
+
+`src/three/characters/characterPresets.ts` provides five starting presets:
+
+| Preset | Intended role |
+| --- | --- |
+| `narrator` | Recurring OS.Realitas narrator |
+| `analyst` | Formal analyst / commentator |
+| `researcher` | Science / research explainer |
+| `authority` | Official / institutional character |
+| `student` | Younger character |
+
+A preset is only a baseline. Every visual property remains overridable through `StickmanCharacter` props.
+
+### Acting and mouth shapes
+
+New poses: `arms-crossed`, `hands-on-hips`, `thinking`, and `presenting`. Existing `idle`, `walk`, `point`, and `react` actions remain available.
+
+Mouth shapes for manual voice-over timing:
+
+- `closed`
+- `open`
+- `wide`
+- `round`
+- `auto` (expression-driven)
+
+These are simplified viseme-like shapes, not phoneme recognition or automatic audio lip-sync.
+
+### Frame-based cue timeline
+
+`src/three/characters/characterTimeline.ts` resolves cues using Remotion frame numbers. Cue ranges use inclusive `start` and exclusive `end`; the last matching cue wins. This allows broad acting ranges and short overlays to coexist.
+
+```tsx
+<StickmanCharacter
+  preset="analyst"
+  cues={[
+    {start: 0, end: 45, pose: "thinking", expression: "dazed", mouthShape: "closed"},
+    {start: 45, end: 90, pose: "presenting", expression: "stern", mouthShape: "wide"},
+    {start: 90, end: 135, action: "walk", mouthShape: "round"},
+  ]}
+/>
+```
+
+The `view` option adjusts facial feature layout (`front`, `three-quarter`, `side`) only. It is not yet a complete side-view body drawing set or a 3D turn rig.
+
+### Remaining limitations
+
+- Hair and wardrobe shapes are reusable vector-like drawing layers, not individually imported transparent PNG parts.
+- Hands are still simple ink dots; no grasping fingers or prop attachment system.
+- Mouth shapes are manually keyed; no phoneme extraction from the audio track.
+- Side and three-quarter views are facial-layout variants, not full angle-specific character sheets.
+- The pose set is a first blocking library. Per-joint animator controls, sitting, running, falling, and character-to-character interaction remain future work.
