@@ -160,11 +160,6 @@ export const StylizedCharacter3D: React.FC<Props> = ({
           <cylinderGeometry args={[0.13, 0.14, 0.22, 16]} />
           <meshStandardMaterial color={colors.skin} roughness={0.78} />
         </mesh>
-        <mesh position={[0, 0.06, 0]} castShadow receiveShadow>
-          <sphereGeometry args={[1, 24, 20]} />
-          <meshStandardMaterial color={colors.shirt} roughness={0.82} />
-          <group scale={[0.39, 0.48, 0.29]} />
-        </mesh>
         <mesh position={[0, 0.06, 0]} scale={[0.39, 0.48, 0.29]} castShadow receiveShadow>
           <sphereGeometry args={[1, 24, 20]} />
           <meshStandardMaterial color={colors.shirt} roughness={0.82} />
