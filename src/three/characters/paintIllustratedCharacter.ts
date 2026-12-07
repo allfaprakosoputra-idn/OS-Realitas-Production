@@ -73,6 +73,51 @@ export const CHARACTER_PALETTES: Record<CharacterPreset, {
   sports: {"outfit":"#277f8d","secondary":"#ece9e1","accent":"#e3be54","pants":"#29364a","hat":"cap","hair":"none","facialHair":"none","skin":"#efcfb5"},
 };
 
+export const WARDROBE_PALETTES: Record<Wardrobe, {
+  outfit: string;
+  secondary: string;
+  accent: string;
+}> = {
+  casual: {outfit:"#287f86",secondary:"#eee9df",accent:"#e5bd51"},
+  chef: {outfit:"#f5f0e6",secondary:"#e7e2d7",accent:"#d9aa4c"},
+  sailor: {outfit:"#f2eee4",secondary:"#243e70",accent:"#d34b3e"},
+  captain: {outfit:"#243e70",secondary:"#e9e2d4",accent:"#d8ad4d"},
+  western: {outfit:"#a97850",secondary:"#32b89e",accent:"#e5bd51"},
+  sheriff: {outfit:"#785342",secondary:"#3e857b",accent:"#d9b252"},
+  student: {outfit:"#208b82",secondary:"#f2ede2",accent:"#e5bd51"},
+  "lab-coat": {outfit:"#eeeae1",secondary:"#288b83",accent:"#4c86bc"},
+  office: {outfit:"#344b70",secondary:"#f0e8da",accent:"#c95655"},
+  medical: {outfit:"#f0eee8",secondary:"#68a9b5",accent:"#4d8f9d"},
+  uniform: {outfit:"#667044",secondary:"#d2c5a2",accent:"#c4a45e"},
+  armor: {outfit:"#6c454b",secondary:"#a6a9a6",accent:"#d4ad55"},
+  sports: {outfit:"#277f8d",secondary:"#ece9e1",accent:"#e3be54"},
+  mechanic: {outfit:"#315b77",secondary:"#d6d2c7",accent:"#e2a54d"},
+  astronaut: {outfit:"#e5e8e9",secondary:"#344d70",accent:"#d45c4e"},
+  medieval: {outfit:"#784449",secondary:"#d6c5a3",accent:"#d8b453"},
+  bartender: {outfit:"#44333b",secondary:"#e8dfce",accent:"#c88f50"},
+  "sheriff": {outfit:"#785342",secondary:"#3e857b",accent:"#d9b252"},
+};
+
+export const WARDROBE_HATS: Record<Wardrobe, CharacterHat> = {
+  casual:"none",
+  chef:"chef",
+  sailor:"sailor",
+  captain:"captain",
+  western:"cowboy",
+  sheriff:"cowboy",
+  student:"none",
+  "lab-coat":"none",
+  office:"none",
+  medical:"none",
+  uniform:"helmet",
+  armor:"none",
+  sports:"cap",
+  mechanic:"cap",
+  astronaut:"helmet",
+  medieval:"none",
+  bartender:"none",
+};
+
 const W = 600;
 const H = 1000;
 const DEFAULT_INK = "#241b28";
@@ -386,15 +431,16 @@ export const drawIllustratedCharacter = (
     preset==="medieval"?"medieval":
     preset==="sports"?"sports":"casual"
   );
+  const wardrobePalette=WARDROBE_PALETTES[wardrobe];
   const ink=options.outlineColor??DEFAULT_INK;
   const lineWidth=options.outlineWidth??10;
   const skin=options.skinColor??base.skin??DEFAULT_SKIN;
   const hair=options.hairColor??"#44322e";
-  const outfit=options.outfitColor??base.outfit;
-  const secondary=options.secondaryColor??base.secondary;
-  const accent=options.accentColor??base.accent;
+  const outfit=options.outfitColor??wardrobePalette.outfit;
+  const secondary=options.secondaryColor??wardrobePalette.secondary;
+  const accent=options.accentColor??wardrobePalette.accent;
   const shoe=options.shoeColor??options.pantsColor??"#29252e";
-  const hat=options.hat??base.hat;
+  const hat=options.hat??WARDROBE_HATS[wardrobe];
   const hairStyle=options.hair??base.hair;
   const facialHair=options.facialHair??base.facialHair;
   const expression=options.expression??"deadpan";
