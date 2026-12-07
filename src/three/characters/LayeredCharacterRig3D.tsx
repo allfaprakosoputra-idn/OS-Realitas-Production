@@ -3,6 +3,7 @@ import * as THREE from "three";
 import {useLoader, useThree} from "@react-three/fiber";
 import {staticFile, useCurrentFrame} from "remotion";
 import poseLibrary from "./character-rig-v2/poses.json";
+import {ActingClip, getActingState} from "./CharacterActingTimeline";
 
 export type CharacterOutfit3D =
   | "cowboy" | "chef" | "sailor" | "scientist" | "office"
@@ -303,6 +304,9 @@ export type LayeredCharacterRig3DProps = {
   propHand?: CharacterPropHand;
   heldProp?: ReactNode;
   heldPropOffset?: [number, number, number];
+  actingClip?: ActingClip;
+  actingStartFrame?: number;
+  actingDurationInFrames?: number;
   scale?: number;
   seed?: number;
 };
@@ -321,26 +325,52 @@ export const LayeredCharacterRig3D: React.FC<LayeredCharacterRig3DProps> = ({
   propHand = "right",
   heldProp,
   heldPropOffset,
+  actingClip,
+  actingStartFrame = 0,
+  actingDurationInFrames = 90,
   scale = 1,
   seed = 1,
 }) => {
   const frame = useCurrentFrame();
   const camera = useThree((state) => state.camera);
   const yaw = Math.atan2(camera.position.x - position[0], camera.position.z - position[2]);
-  const motion = getPose(action, pose, frame + seed);
+  const actingState = actingClip
+    ? getActingState(actingClip, frame - actingStartFrame, actingDurationInFrames)
+    : undefined;
+  const baseMotion = getPose(action, pose, frame + seed);
+  const motion: PoseConfig = actingState ? {
+    root: [0, actingState.rootY, 0],
+    head: actingState.head,
+    left_upper_arm: actingState.left_upper_arm,
+    left_forearm: actingState.left_forearm,
+    right_upper_arm: actingState.right_upper_arm,
+    right_forearm: actingState.right_forearm,
+    left_thigh: actingState.left_thigh,
+    left_shin: actingState.left_shin,
+    right_thigh: actingState.right_thigh,
+    right_shin: actingState.right_shin,
+  } : baseMotion;
   const expressionKey = EXPRESSION_KEY[expression];
-  const mouthKey = action === "speaking" && Math.floor(frame / 4) % 2 === 0
-    ? "laugh"
-    : expressionKey;
+  const isTalking = action === "speaking" || actingClip === "talk";
+  const mouthKey = isTalking && (actingState?.mouthOpen
+    ? actingState.mouthOpen > 0.45
+    : Math.floor(frame / 4) % 2 === 0)
+      ? "laugh"
+      : expressionKey;
 
   const hatId = hat ?? OUTFIT_HATS[outfit];
   const hairId = hair ?? OUTFIT_HAIR[outfit];
   const facialHairId = facialHair ?? OUTFIT_FACIAL_HAIR[outfit];
   const accessoryId = accessory === "none" ? undefined : ACCESSORY_ASSETS[accessory];
   const resolvedHandPose: CharacterHandPose = handPose ?? (heldProp ? "grip" : "dot");
-  const handId = (side: CharacterPropHand) => resolvedHandPose === "dot"
-    ? `limbs/hand_${side}`
-    : `limbs/hand_${resolvedHandPose}_${side}`;
+  const handId = (side: CharacterPropHand) => {
+    const poseForSide = side === "left"
+      ? (actingState?.leftHand ?? resolvedHandPose)
+      : (actingState?.rightHand ?? resolvedHandPose);
+    return poseForSide === "dot"
+      ? `limbs/hand_${side}`
+      : `limbs/hand_${poseForSide}_${side}`;
+  };
   const shoeId = outfit === "office" || outfit === "scientist" || outfit === "king"
     ? "dress_shoe"
     : "boot";
@@ -348,7 +378,11 @@ export const LayeredCharacterRig3D: React.FC<LayeredCharacterRig3DProps> = ({
     ? Math.abs(Math.sin((frame + seed) * (action === "run" ? Math.PI / 4 : Math.PI / 6))) * (action === "run" ? 0.045 : 0.018)
     : action === "idle" ? Math.sin((frame + seed) * 0.08) * 0.006 : 0;
   const sleeveColor = OUTFIT_COLOR[outfit];
-  const resolvedPropOffset = heldPropOffset ?? (propHand === "left" ? [-0.045, -0.105, 0.12] : [0.045, -0.105, 0.12]);
+  const resolvedPropOffset = actingState?.propOffset
+    ?? heldPropOffset
+    ?? (propHand === "left" ? [-0.045, -0.105, 0.12] : [0.045, -0.105, 0.12]);
+  const propScale = actingState?.propOpacity ?? 1;
+  const bodyLean = actingState?.bodyLean ?? 0;
 
   const renderHand = (side: CharacterPropHand) => {
     const shoulder = side === "left" ? ANCHOR.leftShoulder : ANCHOR.rightShoulder;
@@ -368,7 +402,7 @@ export const LayeredCharacterRig3D: React.FC<LayeredCharacterRig3DProps> = ({
           <JointPatch color={sleeveColor} radius={0.031} z={0.075}/>
           <RigJoint anchor={wrist} parent={elbow} angle={0}>
             {heldProp && propHand === side ? (
-              <group position={resolvedPropOffset}>
+              <group position={resolvedPropOffset} scale={propScale}>
                 {heldProp}
               </group>
             ) : null}
@@ -380,7 +414,7 @@ export const LayeredCharacterRig3D: React.FC<LayeredCharacterRig3DProps> = ({
   };
 
   return (
-    <group position={[position[0], position[1] + rootBob + motion.root[1] * ARTBOARD_HEIGHT, position[2]]} rotation={[0, yaw, 0]} scale={scale}>
+    <group position={[position[0], position[1] + rootBob + motion.root[1] * ARTBOARD_HEIGHT, position[2]]} rotation={[0, yaw, bodyLean]} scale={scale}>
       {/* Back silhouette and hair sit behind the torso. */}
       {accessoryId === "accessories/backpack" ? <SvgArtLayer id={accessoryId} z={0.005} order={1}/> : null}
       {hairId === "hair/long" ? <SvgArtLayer id={hairId} anchor={ANCHOR.head} z={0.012} order={2}/> : null}

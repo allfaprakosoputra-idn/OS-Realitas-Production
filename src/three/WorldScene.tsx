@@ -11,7 +11,33 @@ import {WesternTownEnvironment3D} from "./environments/WesternTownEnvironment3D"
 import {ModularEnvironment3D} from "./environments/ModularEnvironment3D";
 import {CharacterPreset,Wardrobe,CharacterExpression,CharacterAction,CharacterHat,CharacterHair,CharacterAccessory} from "./characters/paintIllustratedCharacter";
 import {getStoryWorldCamera} from "./story/StoryCameraTimeline";
+import {ActingClip} from "./characters/CharacterActingTimeline";
 import {WORLD_KITS,WorldEnvironment} from "./story/WorldKitCatalog";
+
+type SecondaryCharacterConfig = {
+  wardrobe: Wardrobe;
+  position?: [number,number,number];
+  expression?: CharacterExpression;
+  accessory?: string;
+  hat?: string;
+  hair?: string;
+  facialHair?: string;
+  rigAction?: CharacterRigAction;
+  actingClip?: ActingClip;
+  actingStartFrame?: number;
+  actingDurationInFrames?: number;
+  handPose?: CharacterHandPose;
+  propHand?: CharacterPropHand;
+};
+
+type TransferPropConfig = {
+  kind: StoryPropKind;
+  from: [number,number,number];
+  to: [number,number,number];
+  startFrame?: number;
+  durationInFrames?: number;
+  scale?: number;
+};
 
 type Props = {
   environment?: WorldEnvironment;
@@ -27,6 +53,12 @@ type Props = {
   handPose?: CharacterHandPose;
   propHand?: CharacterPropHand;
   heldPropKind?: StoryPropKind;
+  characterPosition?: [number,number,number];
+  actingClip?: ActingClip;
+  actingStartFrame?: number;
+  actingDurationInFrames?: number;
+  secondaryCharacter?: SecondaryCharacterConfig;
+  transferProp?: TransferPropConfig;
 };
 
 const CameraController: React.FC<{
@@ -67,6 +99,20 @@ const propOffsetFor = (kind:StoryPropKind):[number,number,number] => {
 const HeldProp: React.FC<{kind:StoryPropKind;scale?:number}> = ({kind,scale}) => (
   <StoryProp3D kind={kind} position={[0,0,0]} scale={scale??propScaleFor(kind)}/>
 );
+
+const AnimatedTransferProp:React.FC<{config:TransferPropConfig}> = ({config}) => {
+  const frame=useCurrentFrame();
+  const start=config.startFrame??0;
+  const duration=Math.max(1,config.durationInFrames??45);
+  const raw=Math.max(0,Math.min(1,(frame-start)/duration));
+  const progress=raw*raw*(3-2*raw);
+  const position:[number,number,number]=[
+    config.from[0]+(config.to[0]-config.from[0])*progress,
+    config.from[1]+(config.to[1]-config.from[1])*progress,
+    config.from[2]+(config.to[2]-config.from[2])*progress,
+  ];
+  return <StoryProp3D kind={config.kind} position={position} scale={config.scale??propScaleFor(config.kind)}/>;
+};
 
 const heldPropFor = (environment:WorldEnvironment):StoryPropKind|undefined => {
   const map:Partial<Record<WorldEnvironment,StoryPropKind>> = {
@@ -162,6 +208,12 @@ export const WorldScene:React.FC<Props> = ({
   handPose,
   propHand="right",
   heldPropKind,
+  characterPosition,
+  actingClip,
+  actingStartFrame=0,
+  actingDurationInFrames=90,
+  secondaryCharacter,
+  transferProp,
 }) => {
   const frame=useCurrentFrame();
   const {width,height}=useVideoConfig();
@@ -170,7 +222,8 @@ export const WorldScene:React.FC<Props> = ({
   const camera=getStoryWorldCamera(frame,width,height,environment);
   const preset=characterPreset??kit.defaultCharacter;
   const resolvedWardrobe=wardrobe??kit.defaultWardrobe;
-  const held=heldPropKind??heldPropFor(environment);
+  const held=transferProp ? undefined : (heldPropKind??heldPropFor(environment));
+  const primaryPosition=characterPosition??(secondaryCharacter?[-0.82,0,1.4] as [number,number,number]:[0,0,1.4] as [number,number,number]);
   const resolvedAction=action??(frame>=58&&frame<86?"offer":frame>=100&&frame<122?"point":"idle");
   const resolvedExpression=expression==="deadpan" && frame>=58 && frame<86 ? "friendly" : expression;
 
@@ -215,12 +268,16 @@ export const WorldScene:React.FC<Props> = ({
           frame={frame}
         />
       ):null}
+      {transferProp ? <AnimatedTransferProp config={transferProp}/> : null}
       {characterMode==="layered-rig" ? (
         <LayeredCharacterRig3D
-          position={[0,0,1.4]}
+          position={primaryPosition}
           outfit={wardrobeToRig[resolvedWardrobe]}
           expression={expressionToRig[resolvedExpression]}
           action={rigAction??actionToRig(resolvedAction)}
+          actingClip={actingClip}
+          actingStartFrame={actingStartFrame}
+          actingDurationInFrames={actingDurationInFrames}
           accessory={accessory==="round-glasses"?"round_glasses":accessory}
           hat={rigHatFromWardrobe(hat)}
           hair={hair ? (hair==="none"?"":`hair/${hair.replace("-","_")}`) : undefined}
@@ -248,6 +305,25 @@ export const WorldScene:React.FC<Props> = ({
           heldPropOffset={[0.74,1.45,0.18]}
         />
       )}
+      {characterMode==="layered-rig" && secondaryCharacter ? (
+        <LayeredCharacterRig3D
+          position={secondaryCharacter.position??[0.82,0,1.4]}
+          outfit={wardrobeToRig[secondaryCharacter.wardrobe]}
+          expression={expressionToRig[secondaryCharacter.expression??"neutral"]}
+          action={secondaryCharacter.rigAction??actionToRig(secondaryCharacter.action??"idle")}
+          actingClip={secondaryCharacter.actingClip}
+          actingStartFrame={secondaryCharacter.actingStartFrame??0}
+          actingDurationInFrames={secondaryCharacter.actingDurationInFrames??90}
+          accessory={secondaryCharacter.accessory??"none"}
+          hat={secondaryCharacter.hat}
+          hair={secondaryCharacter.hair}
+          facialHair={secondaryCharacter.facialHair}
+          handPose={secondaryCharacter.handPose??"open"}
+          propHand={secondaryCharacter.propHand??"left"}
+          seed={17}
+          scale={1}
+        />
+      ) : null}
     </ThreeCanvas>
   );
 };

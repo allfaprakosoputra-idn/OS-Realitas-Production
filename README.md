@@ -172,3 +172,16 @@ Example:
 ```
 
 Run the 3D prop-contact demos with `npm run render:interaction:portrait` or `npm run render:interaction:landscape`.
+
+
+## Character Acting System v2.2
+
+The acting system provides frame-deterministic pickup/place, give/receive handover, talk, explain, think, sit-down and stand-up clips. It also adds a two-character scene option and a world-space 3D prop transfer path.
+
+- `src/three/characters/CharacterActingTimeline.ts`: action clip keyframes and interpolation.
+- `src/three/characters/LayeredCharacterRig3D.tsx`: applies acting clip state to the rig.
+- `src/three/WorldScene.tsx`: optional second actor and transfer prop.
+- `src/compositions/CharacterActingDemo.tsx`: pickup, handover and sit-down demo.
+- New compositions: `OSRealitasCharacterActingPortrait` and `OSRealitasCharacterActingLandscape`.
+
+See [Character Acting System v2.2](docs/CHARACTER_ACTING_SYSTEM_V2_2.md).

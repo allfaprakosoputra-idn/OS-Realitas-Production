@@ -12,9 +12,9 @@ permissions:
 
 jobs:
   validate-and-render:
-    name: Validate and render production + character rig demos
+    name: Validate production, character rig and acting system
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 55
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -27,12 +27,13 @@ jobs:
       - name: Install dependencies and extract original character SVGs
         run: npm install --no-audit --no-fund
 
-      - name: Verify character asset extraction and hand variants
+      - name: Verify character asset extraction, hand and acting assets
         run: |
           test "$(find public/assets/character-rig-v2/svg -type f -name '*.svg' | wc -l)" -ge 120
           test "$(find public/assets/character-rig-v2/svg/limbs -type f -name 'hand_*_*.svg' | wc -l)" -eq 10
           test -s src/three/characters/character-rig-v2/manifest.json
           test -s src/three/characters/character-rig-v2/poses.json
+          test -s src/three/characters/CharacterActingTimeline.ts
 
       - name: Validate TypeScript and compositions
         run: npm run validate
@@ -57,6 +58,12 @@ jobs:
 
       - name: Render 3D prop interaction landscape demo
         run: npm run render:interaction:landscape -- --gl=swangle --concurrency=1 --log=error
+
+      - name: Render character acting portrait demo
+        run: npm run render:acting:portrait -- --gl=swangle --concurrency=1 --log=error
+
+      - name: Render character acting landscape demo
+        run: npm run render:acting:landscape -- --gl=swangle --concurrency=1 --log=error
 
       - name: Upload smoke-test videos
         uses: actions/upload-artifact@v4
