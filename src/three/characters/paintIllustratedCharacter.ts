@@ -74,7 +74,6 @@ export const CHARACTER_PALETTES: Record<CharacterPreset, {
 };
 
 const W = 600;
-const H = 1000;
 const DEFAULT_INK = "#241b28";
 const DEFAULT_SKIN = "#f2d8c4";
 
@@ -290,7 +289,6 @@ const drawWardrobe = (
   outfit: string,
   secondary: string,
   accent: string,
-  pants: string,
   ink: string,
 ) => {
   // The base torso silhouette never changes: outfit identity is carried by graphic layers.
@@ -394,8 +392,7 @@ export const drawIllustratedCharacter = (
   const outfit=options.outfitColor??base.outfit;
   const secondary=options.secondaryColor??base.secondary;
   const accent=options.accentColor??base.accent;
-  const pants=options.pantsColor??base.pants;
-  const shoe=options.shoeColor??"#29252e";
+  const shoe=options.shoeColor??options.pantsColor??"#29252e";
   const hat=options.hat??base.hat;
   const hairStyle=options.hair??base.hair;
   const facialHair=options.facialHair??base.facialHair;
@@ -433,6 +430,11 @@ export const drawIllustratedCharacter = (
   if(action==="point"){
     path(ctx,[[226,512],[197,568],[175,538]],undefined,ink,lineWidth);
     path(ctx,[[175,538],[153,518]],undefined,ink,lineWidth*0.62);
+  } else if(pose==="thinking"){
+    path(ctx,[[226,512],[202,566],[243,602]],undefined,ink,lineWidth);
+    path(ctx,[[243,602],[258,455]],undefined,ink,lineWidth);
+    dot(ctx,258,455,11,skin,ink);
+    path(ctx,[[375,512],[397,574],[386,585]],undefined,ink,lineWidth);
   } else if(action==="offer" || pose==="presenting"){
     path(ctx,[[374,512],[411,553],[453,547]],undefined,ink,lineWidth);
     dot(ctx,458,546,12,skin,ink);
@@ -458,7 +460,7 @@ export const drawIllustratedCharacter = (
     dot(ctx,213,645,12,skin,ink);dot(ctx,386,585,12,skin,ink);
   }
 
-  drawWardrobe(ctx,wardrobe,outfit,secondary,accent,pants,ink);
+  drawWardrobe(ctx,wardrobe,outfit,secondary,accent,ink);
 
   // Small graphic accessory layers.
   if(options.accessory==="scarf"){
