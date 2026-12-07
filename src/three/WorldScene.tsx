@@ -272,10 +272,10 @@ export const WorldScene:React.FC<Props> = ({
   // Stretch the world-shot grammar across each short acting clip instead of
   // leaving 90-frame actions stuck on the opening two camera beats.
   const actionCameraRanges:Partial<Record<ActingClip,[number,number]>> = {
-    pickup:[24,149],
-    place:[24,149],
-    "handover-give":[0,149],
-    "handover-receive":[0,149],
+    pickup:[24,122],
+    place:[24,122],
+    "handover-give":[0,88],
+    "handover-receive":[0,88],
     talk:[42,122],
     explain:[42,122],
     think:[42,122],
