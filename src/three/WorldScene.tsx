@@ -48,16 +48,16 @@ export const WorldScene: React.FC<WorldSceneProps> = ({
       <StickmanCharacter
         position={[0, -1.35, 1.2]}
         cameraPosition={camera.position}
-        build="adult"
-        action="walk"
+        preset="analyst"
+        action="idle"
         expression="neutral"
         facing={1}
         seed={11}
-        skinColor="#ffe2c2"
-        jacketColor="#f2eee6"
-        pantsColor="#3d4440"
-        accentColor="#d9ad42"
-        hairColor="#4b342f"
+        cues={[
+          {start: 0, end: 42, pose: "thinking", expression: "dazed", mouthShape: "closed"},
+          {start: 42, end: 92, pose: "presenting", expression: "stern", mouthShape: "wide"},
+          {start: 92, end: 150, action: "walk", expression: "neutral", mouthShape: "round"},
+        ]}
       />
     </ThreeCanvas>
   );
