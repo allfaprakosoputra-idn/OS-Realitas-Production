@@ -10,6 +10,11 @@ on:
 permissions:
   contents: read
 
+# Avoid spending runner time on outdated commits when several edits land quickly.
+concurrency:
+  group: os-realitas-validation-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   validate-and-render:
     name: Validate production and character acting demos
