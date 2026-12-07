@@ -53,7 +53,7 @@ export const CharacterRigInteractionDemo:React.FC=()=>{
           environment="laboratory"
           characterMode="layered-rig"
           wardrobe="lab-coat"
-          expression="confident"
+          expression="happy"
           rigAction="hold"
           heldPropKind="beaker"
           handPose="grip"
