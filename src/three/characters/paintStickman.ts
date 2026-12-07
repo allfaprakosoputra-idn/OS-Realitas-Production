@@ -353,6 +353,7 @@ const drawFace = (
     context.ellipse(mouthX, mouthY, rx * unit, ry * unit, 0, 0, Math.PI * 2);
     context.fillStyle = MOUTH;
     context.fill();
+    context.save();
     context.beginPath();
     context.rect(mouthX - rx * unit, mouthY - ry * unit, 2 * rx * unit, 4 * unit);
     context.clip();
