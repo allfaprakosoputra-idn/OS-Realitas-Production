@@ -64,8 +64,6 @@ export const CharacterActingDemo:React.FC=()=>(
         }}
         transferProp={{
           kind:"mug",
-          from:[-0.70,1.16,1.52],
-          to:[0.70,1.16,1.52],
           startFrame:18,
           durationInFrames:52,
           arcHeight:0.35,
