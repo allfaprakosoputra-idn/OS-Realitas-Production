@@ -55,8 +55,9 @@ export const WorldScene: React.FC<WorldSceneProps> = ({
         seed={11}
         cues={[
           {start: 0, end: 42, pose: "thinking", expression: "dazed", mouthShape: "closed"},
-          {start: 42, end: 92, pose: "presenting", expression: "stern", mouthShape: "wide"},
-          {start: 92, end: 150, action: "walk", expression: "neutral", mouthShape: "round"},
+          {start: 42, end: 92, pose: "presenting", expression: "stern", mouthShape: "wide", handPose: "open"},
+          {start: 92, end: 130, action: "run", expression: "neutral", mouthShape: "round", handPose: "fist"},
+          {start: 130, end: 150, action: "sit", expression: "dazed", mouthShape: "closed"},
         ]}
       />
     </ThreeCanvas>
