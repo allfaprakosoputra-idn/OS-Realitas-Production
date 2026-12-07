@@ -160,6 +160,26 @@ const AnimatedPlaceProp:React.FC<{
   );
 };
 
+const AnimatedPickupProp:React.FC<{
+  kind:StoryPropKind;
+  from:[number,number,number];
+  to:[number,number,number];
+  startFrame:number;
+  contactFrame:number;
+  scale:number;
+}> = ({kind,from,to,startFrame,contactFrame,scale}) => {
+  const frame=useCurrentFrame();
+  if(frame>=contactFrame) return null;
+  const raw=Math.max(0,Math.min(1,(frame-startFrame)/Math.max(1,contactFrame-startFrame)));
+  const progress=raw*raw*(3-2*raw);
+  const position:[number,number,number]=[
+    from[0]+(to[0]-from[0])*progress,
+    from[1]+(to[1]-from[1])*progress,
+    from[2]+(to[2]-from[2])*progress,
+  ];
+  return <StoryProp3D kind={kind} position={position} scale={scale}/>;
+};
+
 const heldPropFor = (environment:WorldEnvironment):StoryPropKind|undefined => {
   const map:Partial<Record<WorldEnvironment,StoryPropKind>> = {
     kitchen:"mug",
@@ -438,10 +458,13 @@ export const WorldScene:React.FC<Props> = ({
           frame={frame}
         />
       ):null}
-      {actingClip==="pickup" && heldPropKind && pickupPosition && frame<pickupContactFrame ? (
-        <StoryProp3D
+      {actingClip==="pickup" && heldPropKind && pickupPosition ? (
+        <AnimatedPickupProp
           kind={heldPropKind}
-          position={pickupPosition}
+          from={[1.45,0.995,1.2]}
+          to={pickupPosition}
+          startFrame={actingStartFrame}
+          contactFrame={pickupContactFrame}
           scale={propScaleFor(heldPropKind)}
         />
       ) : null}
@@ -470,7 +493,9 @@ export const WorldScene:React.FC<Props> = ({
           hair={hair ? (hair==="none"?"":`hair/${hair.replace("-","_")}`) : undefined}
           handPose={handPose??(held?"grip":"dot")}
           propHand={propHand}
-          heldProp={held && !(actingClip==="place" && placeProp && frame>=placeReleaseFrame)
+          heldProp={held
+            && !(actingClip==="pickup" && frame<pickupContactFrame)
+            && !(actingClip==="place" && placeProp && frame>=placeReleaseFrame)
             ? <HeldProp kind={held}/>
             : donorTransferProp && transferProp
               ? <HeldProp kind={transferProp.kind} scale={transferProp.scale??propScaleFor(transferProp.kind)}/>
