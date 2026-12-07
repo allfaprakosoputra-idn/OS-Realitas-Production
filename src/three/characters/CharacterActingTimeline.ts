@@ -80,8 +80,6 @@ const clips:Record<ActingClip,Keyframe[]> = {
     {at:1,state:{rootY:0,head:0,left_thigh:0,right_thigh:0,left_shin:0,right_shin:0}},
   ],
 };
-const ease=(v:number):number=>v*v*(3-2*v);
-const lerp=(a:number,b:number,t:number):number=>a+(b-a)*t;
 const copyVector3=(v:[number,number,number]):[number,number,number]=>[v[0],v[1],v[2]];
 const resolveKeyframes=(keyframes:Keyframe[])=>{
   let accumulated:ActingState={...neutral,propOffset:copyVector3(neutral.propOffset)};
