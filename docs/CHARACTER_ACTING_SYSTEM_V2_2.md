@@ -27,11 +27,13 @@ All clip values interpolate from the Remotion frame. No browser timers or impera
 
 The clip drives head, arms, legs, wrist pose, body lean, gaze offset, held-prop scale and held-prop offset. Keyframe fields accumulate from earlier keyframes, so omitted values retain their previous state rather than snapping to neutral.
 
-For `pickup`, the scene keeps a 3D prop at its authored pickup position until the grip phase; the attached wrist prop then scales in at the matching contact offset. This is deterministic visual staging, not a physics pickup solver.
+For `pickup`, `WorldScene` samples the active wrist transform at the grip frame and places the free prop at that exact world-space anchor. The prop then changes ownership from the world to the wrist at the same frame. This is deterministic transform matching, not a physics pickup solver.
+
+For `place`, pass a `placeProp` configuration with the destination world position. The object remains attached to the wrist until the release frame, then continues from the sampled wrist anchor to the destination and settles there. The default release point is 78% of the clip; `releaseAt` can override it.
 
 ## Two-character interaction
 
-`WorldScene` accepts a `secondaryCharacter` configuration and a `transferProp` trajectory. This allows two independently dressed character rigs to share one environment while a 3D prop follows a curved world-space transfer arc between them. Dual-character shots widen their camera framing for portrait and landscape output.
+`WorldScene` accepts a `secondaryCharacter` configuration and a `transferProp` trajectory. This allows two independently dressed character rigs to share one environment while a 3D prop follows a curved world-space transfer arc between them. Unless explicit `from` and `to` positions are supplied, the transfer endpoints are sampled from the donor and receiver wrist transforms, including the left-hand offset. Dual-character shots frame the midpoint of the two actors for portrait and landscape output.
 
 Example:
 
@@ -48,8 +50,6 @@ Example:
   }}
   transferProp={{
     kind: "mug",
-    from: [-0.46, 1.24, 1.62],
-    to: [0.46, 1.24, 1.62],
     startFrame: 24,
     durationInFrames: 70,
   }}
@@ -61,7 +61,7 @@ Example:
 - `OSRealitasCharacterActingPortrait`
 - `OSRealitasCharacterActingLandscape`
 
-The demo is a 9-second sequence (three 3-second actions): pickup, two-character handover and sit-down. During handover the object follows three ownership phases: attached to the donor before transfer, free in a curved world-space path during transfer, then attached to the receiver after arrival. The transfer start/end coordinates are aligned with the two wrist anchors for the current front-facing character view.
+The demo is a 12-second sequence (four 3-second actions): pickup, two-character handover, sit-down and place. During handover the object follows three ownership phases: attached to the donor before transfer, free in a curved world-space path during transfer, then attached to the receiver after arrival. Contact positions are sampled from the same rig transforms used to render each wrist, rather than authored as fixed scene coordinates. The environment camera timeline is remapped across each action so that the action can use establishing, character, reaction and insert framing within its 3-second duration.
 
 ## Render
 
@@ -74,4 +74,4 @@ npm run render:acting:landscape
 
 ## Limitations
 
-This is a reusable rigid-cutout acting timeline, not a full inverse-kinematics solver. Prop trajectories are authored in scene coordinates; hand-to-object alignment still needs per-prop contact offsets and visual review. The current mouth-open cycle is a simple expression swap, not phoneme-level audio lip-sync. Handover prop ownership is staged using frame ranges rather than a physics joint or continuous inverse-kinematics constraint. Sitting motion is a stylized pose interpolation, not collision-aware chair contact.
+This is a reusable rigid-cutout acting timeline, not a full inverse-kinematics solver. Wrist-to-prop contact is transform-matched for the current front-facing rig, but it is not a physics joint and does not solve arbitrary prop grip geometry. The current mouth-open cycle is a simple expression swap, not phoneme-level audio lip-sync. Handover ownership is staged using deterministic frame ranges rather than a physics joint or continuous inverse-kinematics constraint. Sitting motion is a stylized pose interpolation, not collision-aware chair contact. Camera changes are deterministic shot changes, not a depth-of-field or post-processing system.
