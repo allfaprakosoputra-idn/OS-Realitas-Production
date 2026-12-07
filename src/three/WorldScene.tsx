@@ -122,7 +122,7 @@ const AnimatedTransferProp:React.FC<{
   const start=config.startFrame??0;
   const duration=Math.max(1,config.durationInFrames??45);
   const raw=Math.max(0,Math.min(1,(frame-start)/duration));
-  const progress=raw*raw*(3-2*raw);
+  const progress=raw*raw*raw*(raw*(raw*6-15)+10);
   const finished=frame>=start+duration;
   if(frame<start || finished) return null;
   const position:[number,number,number]=[
@@ -358,16 +358,19 @@ export const WorldScene:React.FC<Props> = ({
     rigAction??actionToRig(action??(atFrame>=58&&atFrame<86?"offer":atFrame>=100&&atFrame<122?"point":"idle"));
   const primaryCameraPosition=camera.position;
 
+  // Re-sample both wrist anchors on every frame. This keeps the prop attached
+  // to the donor while reaching and to the receiver while closing the hand,
+  // instead of flying between two frozen wrist positions.
   const transferFrom=transferProp
     ? transferProp.from??getRigPropAnchorWorldPosition({
         position:primaryPosition,
         cameraPosition:primaryCameraPosition,
         hand:propHand,
-        frame:transferStart,
+        frame,
         actingClip:actingClip??"handover-give",
         actingStartFrame,
         actingDurationInFrames,
-        action:primaryRigActionAt(transferStart),
+        action:primaryRigActionAt(frame),
         seed:11,
       })
     : undefined;
@@ -376,7 +379,7 @@ export const WorldScene:React.FC<Props> = ({
         position:secondaryPosition,
         cameraPosition:primaryCameraPosition,
         hand:secondaryCharacter?.propHand??"left",
-        frame:transferEndFrame,
+        frame,
         actingClip:secondaryCharacter?.actingClip??"handover-receive",
         actingStartFrame:secondaryCharacter?.actingStartFrame??0,
         actingDurationInFrames:secondaryCharacter?.actingDurationInFrames??90,
