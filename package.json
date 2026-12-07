@@ -5,21 +5,24 @@
   "description": "OS.Realitas video production foundation using Remotion, Three.js and React Three Fiber.",
   "scripts": {
     "dev": "remotion studio src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "check:compositions": "remotion compositions src/index.ts -q",
+    "validate": "npm run typecheck && npm run check:compositions",
     "render:portrait": "remotion render src/index.ts OSRealitasPortrait out/os-realitas-portrait.mp4",
     "render:landscape": "remotion render src/index.ts OSRealitasLandscape out/os-realitas-landscape.mp4",
     "upgrade": "remotion upgrade"
   },
   "dependencies": {
-    "@remotion/cli": "^4.0.0",
-    "@remotion/three": "^4.0.0",
+    "@remotion/three": "4.0.548",
     "@react-three/fiber": "^9.0.0",
-    "gsap": "^3.13.0",
+    "gsap": "3.15.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "remotion": "^4.0.0",
+    "remotion": "4.0.548",
     "three": "^0.180.0"
   },
   "devDependencies": {
+    "@remotion/cli": "4.0.548",
     "@types/react": "^19.0.0",
     "@types/three": "^0.180.0",
     "typescript": "^5.7.0"
