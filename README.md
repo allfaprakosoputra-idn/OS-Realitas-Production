@@ -10,7 +10,7 @@ The character's design language is fixed: large pale round head, bold dark ink o
 
 The environment is not a flat background. It is a perspective 3D set with geometry, materials, lighting, props, foreground/midground/background depth, and a shot plan. Select a different world kit for each story.
 
-Read the authoritative [Character & World Style Bible](docs/CHARACTER_AND_WORLD_STYLE_BIBLE.md) before creating new characters, wardrobes or environments.
+Read the authoritative [Character & World Style Bible](docs/CHARACTER_AND_WORLD_STYLE_BIBLE.md) before creating new characters, wardrobes or environments. The extracted [Character Asset Pack v1](docs/CHARACTER_ASSET_PACK_V1.md) documents the modular transparent PNG reference set.
 
 ## Output formats
 
