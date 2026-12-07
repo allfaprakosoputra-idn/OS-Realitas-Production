@@ -8,7 +8,7 @@ type ManifestAsset = {
   pivot?: {canvas?: [number, number]};
 };
 
-const assets = manifest.assets as ManifestAsset[];
+const assets = manifest.assets as unknown as ManifestAsset[];
 const assetsById = new Map(assets.map((asset) => [asset.id, asset]));
 
 export type CharacterLayerProps = {
