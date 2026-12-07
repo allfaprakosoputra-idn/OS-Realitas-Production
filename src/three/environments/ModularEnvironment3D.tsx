@@ -98,7 +98,7 @@ const InteriorEnvironment: React.FC<{type: "kitchen"|"classroom"|"office"|"labor
               <StoryProp3D kind="chair" position={[0,0,0.9]}/>
             </group>
           ))}
-          <StoryProp3D kind="desk" position={[0,0,1.8]}/>
+          <StoryProp3D kind="desk" position={[0,0,3.8]}/>
           <StoryProp3D kind="chair" position={[0,0,2.7]}/>
         </>
       ):null}
