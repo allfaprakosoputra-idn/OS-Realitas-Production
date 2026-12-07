@@ -1,204 +1,136 @@
 # OS-Realitas-Production
 
-Fondasi produksi video OS.Realitas menggunakan Remotion, Three.js, React Three Fiber, dan GSAP.
+Fondasi produksi video OS.Realitas dengan Remotion, Three.js, React Three Fiber, dan animasi deterministik berbasis frame.
 
-## Dua format output
+## Visual direction (current default)
 
-| Format | Resolusi | Composition ID |
+**A consistent 2D illustrated character inside a fully 3D stylized world.**
+
+The character's design language is fixed: large pale round head, bold dark ink outline, minimal expressive face, simple capsule torso, thin line-art arms and legs. Clothes, hats, hair, facial hair, accessories and held objects change according to the story, but the underlying character construction stays recognizable.
+
+The environment is not a flat background. It is a perspective 3D set with geometry, materials, lighting, props, foreground/midground/background depth, and a shot plan. Select a different world kit for each story.
+
+Read the authoritative [Character & World Style Bible](docs/CHARACTER_AND_WORLD_STYLE_BIBLE.md) before creating new characters, wardrobes or environments.
+
+## Output formats
+
+| Format | Resolution | Composition ID |
 | --- | --- | --- |
 | Portrait | 1080 × 1920 (9:16) | `OSRealitasPortrait` |
 | Landscape | 1920 × 1080 (16:9) | `OSRealitasLandscape` |
 
-Keduanya menggunakan 30 fps. Ukuran `ThreeCanvas` mengikuti ukuran composition secara otomatis.
+Both render at 30 fps. `ThreeCanvas` follows the active Remotion composition dimensions.
 
-## Stack
+## Tech stack
 
-- Remotion: komposisi, timeline berbasis frame, dan rendering MP4.
-- Three.js + React Three Fiber: lingkungan 3D.
-- Karakter utama: ilustrasi 2D ber-outline tebal sebagai billboard transparan di dalam world 3D penuh geometri.
-- GSAP: tersedia untuk animasi lanjutan; animasi yang masuk ke hasil Remotion harus tetap deterministik terhadap frame.
+- Remotion for composition, frame timing, captions and MP4 rendering.
+- Three.js + React Three Fiber for 3D environments, props, camera and lighting.
+- Canvas2D + Three.js CanvasTexture for the invariant 2D character artwork.
+- GSAP is available for supporting design tools; anything rendered by Remotion must remain frame-deterministic.
 
-## Persyaratan dan setup
+## Setup
 
-- Node.js 22 LTS
-- npm
-- Git
+Requirements: Node.js 22 LTS, npm, and Git.
 
 ```bash
 npm install
 npm run dev
-```
-
-Jalankan pemeriksaan teknis:
-
-```bash
 npm run validate
 ```
 
-## Render
+Render both formats:
 
 ```bash
 npm run render:portrait
 npm run render:landscape
 ```
 
-Output tersimpan di folder `out/`.
+Output files are written to `out/`.
 
-## Scene Engine v1
+## Character system
 
-- `CinematicCameraRig`: jalur kamera berbasis frame dan preset gerak kamera dinamis.
-- `LightingRig`: ambient, key light, aksen warna, dan directional shadows.
-- `EnvironmentGenerator`: lingkungan geometris modular dengan susunan deterministik.
-- `ParallaxLayer`: pergeseran halus berbeda untuk lapisan kedalaman.
-- `SceneTransition`: fade in/fade out yang mengikuti timeline Remotion.
+### Fixed identity
 
-### Dynamic camera movement
+`src/three/characters/paintIllustratedCharacter.ts` is the current character painter. It locks the proportions and visual grammar while exposing interchangeable design layers.
 
-Pilih preset kamera pada prop `cameraMotion` di `WorldScene`:
+- **Head and face:** oversized pale circular head, dark plum outline, simple brows/eyes/mouth, minimal shading.
+- **Body:** capsule-like torso, simple graphic clothing shapes, thin ink-stroke limbs, small hands and compact shoes.
+- **Wardrobe:** casual, chef, sailor, captain, western, sheriff, student, lab coat, office, medical, uniform, armor, sports, mechanic, astronaut, medieval and bartender.
+- **Headwear:** none, chef, captain, sailor, cowboy, cap, beanie, helmet, hardhat, hood and crown.
+- **Other layers:** hair, moustache/beard, glasses, scarf, tie, badge, headset, backpack, medal and necklace.
+- **Acting:** deadpan, friendly, happy, stern, angry, sad, surprised, thinking, laugh; idle, walk, run, point, offer, react and sit.
 
-| Preset | Gerakan |
-| --- | --- |
-| `cinematic` | Dolly-in dikombinasikan dengan lateral drift, vertical lift, dan orbit ringan |
-| `dolly-in` | Kamera mendekat ke subjek |
-| `dolly-out` | Kamera menjauh dari subjek |
-| `pan-left` / `pan-right` | Kamera menggeser arah pandang |
-| `truck-left` / `truck-right` | Kamera berpindah lateral |
-| `orbit` | Kamera bergerak melengkung mengitari titik fokus |
-| `crane-up` | Kamera naik secara vertikal |
-| `handheld` | Micro-movement untuk rasa kamera handheld |
-| `static` | Kamera diam |
+`IllustratedCharacter2D.tsx` maps that artwork to a transparent camera-facing plane inside the 3D world. It is deliberately not a 3D body mesh.
 
-Intensitas dapat diatur melalui prop `cameraIntensity` (0 sampai 2). Semua lintasan kamera dihitung dari frame Remotion, bukan timer atau state animasi imperatif.
-
-## Character Engine — 2D character in a 3D world
-
-Karakter OS.Realitas mengikuti prinsip 2D illustrated character in a 3D world. Artwork Canvas2D transparan menjadi texture pada billboard plane yang menghadap kamera. Garis, bentuk kepala, wajah, kumis, topi, pakaian, dan anggota badan tetap 2D; posisi, skala, perspektif, kamera, lingkungan, properti, lighting, fog, serta depth berasal dari Three.js.
-
-- `src/three/characters/paintWesternCartoon.ts`: painter karakter western 2D dengan kepala putih besar, outline tebal, cowboy hat, mata deadpan, kumis, jaket, baju teal, belt, holster, dan kaki garis tipis.
-- `src/three/components/WesternCartoonCharacter.tsx`: CanvasTexture transparan pada billboard yang selalu menghadap kamera.
-- `src/three/environments/WesternTownEnvironment3D.tsx`: jalan western 3D, toko kayu, signage, trotoar, tiang telepon, kabel, barrel, awning, awan, dan distant mesas.
-- `src/three/story/WesternTownShotTimeline.ts`: wide, medium, dan close shot yang menjaga lokasi tetap sama.
-- `src/three/WorldScene.tsx`: karakter 2D utama di dalam world western 3D.
-
-Model mengikuti prinsip desain dari studi yang diberikan: adult build sekitar 3.5 head-heights, kepala egg-shaped dengan chin taper dan asymmetry ringan, bean torso, lengan/kaki berupa ink strokes tipis, hands berupa ink dots, outline dark-plum thick/thin, face deadpan default, tanpa blush dan catchlights, serta soft crescent shading.
-
-Props karakter yang dapat diubah:
-- `build`: `adult`, `stout`, atau `kid`.
-- `action`: `idle`, `walk`, `point`, atau `react`.
-- `expression`: `neutral`, `stern`, `smile`, `grin`, `laugh`, `nervous`, `shock`, `dazed`, atau `relief`.
-- `skinColor`, `jacketColor`, `pantsColor`, `accentColor`, `hairColor`, `facing`, dan `seed`.
-
-Contoh:
+Example: the same base character language can be dressed for different topics:
 
 ```tsx
-<StickmanCharacter
-  build="adult"
-  action="walk"
-  expression="neutral"
-  facing={1}
-  seed={11}
-  jacketColor="#f2eee6"
-  hairColor="#4b342f"
-/>
+<IllustratedCharacter2D preset="chef" wardrobe="chef" hat="chef" />
+<IllustratedCharacter2D preset="scientist" wardrobe="lab-coat" accessory="glasses" />
+<IllustratedCharacter2D preset="cowboy" wardrobe="western" hat="cowboy" facialHair="mustache" />
+<IllustratedCharacter2D preset="office-worker" wardrobe="office" accessory="tie" />
 ```
 
-Gerak berjalan menggunakan siklus 11-frame per langkah, bob badan 5% dari head height, dan animasi pada setiap frame. Semua gambar digambar ulang dari `useCurrentFrame()`, bukan timer browser.
+Every role is a preset starting point. Color and layer props can be overridden per character; do not redraw the head or change the outline language just because a story needs a different costume.
 
-## Aturan animasi
+## World / environment system
 
-Gunakan `useCurrentFrame()` dan turunkan seluruh transform dari nomor frame. `@remotion/three` mensinkronkan `ThreeCanvas` dengan timeline Remotion; jangan gunakan `useFrame()` untuk animasi di dalam composition. Animasi berbasis timer atau timeline imperatif yang tidak disinkronkan tidak boleh mengendalikan hasil render.
+`WorldScene` accepts an environment key and character styling props. World kits are declared in `src/three/story/WorldKitCatalog.ts`.
 
-## Struktur
+| Environment key | Example content | Status |
+| --- | --- | --- |
+| `western-town` | Main street, timber storefronts, telegraph poles, road props | Detailed procedural starter |
+| `ship` | Deck, hull, mast, sails, ocean, ship wheel | Procedural starter |
+| `casino` | Slot machines, counter, stools, warm lights | Procedural starter |
+| `kitchen` | Cabinets, counter, fridge, table, utensils | Modular blockout |
+| `classroom` | Blackboard, windows, desks, chairs | Modular blockout |
+| `office` | Windows, desks, laptops, chairs, plants | Modular blockout |
+| `laboratory` | Lab benches, beakers, microscope, screen | Modular blockout |
+| `modern-city` | Road, sidewalks, buildings, windows, street props | Modular blockout |
+| `medieval-village` | Houses, path, barrels, crates, plants | Modular blockout |
+| `battlefield` | Terrain, sandbags, tents, crates, barriers | Modular blockout |
+| `bar` | Counter, stools, mugs, tables, lamps | Modular blockout |
 
-- `src/compositions`: komposisi video dan transisi.
-- `src/three/characters`: painter dan parameter karakter 2D.
-- `src/three/components`: kamera, lighting, environment, parallax, billboard karakter.
-- `src/three`: orkestrasi scene 3D.
-- `src/scenes`: scene reusable tingkat produksi.
-- `src/animations`: helper animasi berbasis frame.
-- `public/assets/characters`: aset karakter tambahan.
-- `public/assets/environments`: aset lingkungan.
-- `public/assets/audio`: voice-over dan audio.
-- `public/assets/models`: model 3D.
-
-## Status
-
-Scene Engine v1 dan Character Engine v1 telah diintegrasikan ke dalam scene demo. Pipeline GitHub Actions memvalidasi TypeScript, mendeteksi composition Remotion, dan melakukan smoke render portrait serta landscape. Hasil render perlu dicek secara visual untuk menyempurnakan framing, shadow, dan pose sebelum aset dan aksi karakter berikutnya dibangun.
-
-
-## Character Engine v2
-
-Character Engine v2 adds reusable role presets and modular character details while preserving the 2D-illustration-in-3D-world method.
-
-**Preset roles:** `narrator`, `analyst`, `researcher`, `authority`, and `student`.
-
-**Appearance layers:** hair style, facial hair, glasses, outfit details, skin/clothing palette, and body build.
-
-**Acting controls:** poses `arms-crossed`, `hands-on-hips`, `thinking`, and `presenting`, alongside `idle`, `walk`, `run`, `sit`, `point`, and `react` actions. Hand drawings support `dot`, `open`, `fist`, and `point`. A manual `heldProp` slot allows Three.js objects to be attached to the character group with a configurable local offset.
-
-**Voice-over timing:** `characterTimeline.ts` maps inclusive-start / exclusive-end frame cues to expression, pose, action, and manual mouth shapes. Mouth shapes (`closed`, `open`, `wide`, `round`) are simple manually keyed viseme-like drawings, not automatic phoneme detection.
-
-Example:
+Example scene selection:
 
 ```tsx
-<StickmanCharacter
-  preset="analyst"
-  cues={[
-    {start: 0, end: 45, pose: "thinking", expression: "dazed", mouthShape: "closed"},
-    {start: 45, end: 90, pose: "presenting", expression: "stern", mouthShape: "wide"},
-    {start: 90, end: 135, action: "walk", mouthShape: "round"},
-  ]}
-/>
+<WorldScene environment="ship" characterPreset="sailor" wardrobe="sailor" />
+<WorldScene environment="kitchen" characterPreset="chef" wardrobe="chef" />
+<WorldScene environment="laboratory" characterPreset="scientist" wardrobe="lab-coat" />
+<WorldScene environment="modern-city" characterPreset="office-worker" wardrobe="office" />
 ```
 
-See [Character Engine technical notes](docs/CHARACTER_ENGINE.md) for props, cue behavior, and known limitations.
+Use one coherent world kit per story scene. Do not switch to a different environment just to obtain a new camera angle; preserve location continuity and change only shot scale or camera position.
 
+## Props and camera
 
-## Optional 3D character and narrative-set experiments
+- `src/three/components/StoryProp3D.tsx` contains reusable 3D props: barrel, crate, desk, chair, table, lamp, book, mug, phone, laptop, microscope, beaker, briefcase, coin, ship wheel, toolbox, plant, blackboard, stool and notice board.
+- `src/three/environments/` contains complete environment kits.
+- `src/three/story/StoryCameraTimeline.ts` defines wide, medium, close and insert shots. It adjusts camera positions by environment family.
+- `src/three/WorldScene.tsx` assembles the selected world, character, light and shot camera.
 
-The repository also retains an experimental true-3D mesh character rig (`StylizedCharacter3D.tsx`) and ship/casino set kit (`NarrativeEnvironment3D.tsx`). These are optional experiments, not the default visual direction. The default is the 2D illustrated character inside a fully 3D environment.
+A practical sequence is: wide to establish geography → medium for dialogue/action → close for reaction → insert for the story object or consequence. All camera motion and character movement derive from Remotion frame numbers.
 
-### Visual target from the supplied story sheets
+## Repository structure
 
-- Exaggerated but dimensional cartoon proportions: large rounded head, compact torso, short articulated limbs, readable eyes and mouth.
-- Role silhouettes and costume cues: chef toque, captain/sailor cap, colorful casino clothing, and recognizable accessories.
-- Fully staged environments rather than geometric placeholders: ship deck with hull, ocean, mast, sails, rigging and deck props; casino floor with slot machines, red/gold trim, stools and warm lights.
-- A deliberate camera grammar: establishing wide, character medium, expressive close-up, then object/environment insert.
-- Recurring cast and set continuity across consecutive cuts.
-- Per-frame captions can identify a story beat or shot purpose.
+- `src/compositions`: portrait/landscape compositions and transitions.
+- `src/three/characters`: 2D character painters and role palettes.
+- `src/three/components`: billboard characters and reusable props.
+- `src/three/environments`: 3D world kits.
+- `src/three/story`: world catalog and frame-based shot timelines.
+- `src/three/WorldScene.tsx`: scene assembly/orchestration.
+- `public/assets`: optional external assets, audio, models and textures.
 
-### New files
+## Rendering rules
 
-- `src/three/characters/StylizedCharacter3D.tsx`: optional articulated 3D character prototype.
-- `src/three/environments/NarrativeEnvironment3D.tsx`: optional `ship` and `casino` environment experiments.
-- `src/three/characters/paintWesternCartoon.ts`: active 2D illustrated cowboy painter.
-- `src/three/environments/WesternTownEnvironment3D.tsx`: active 3D western town environment.
-- `src/three/story/StoryShotTimeline.ts`: deterministic camera and shot-caption timeline.
-- `src/three/WorldScene.tsx`: orchestrates the 3D cast, environment and cuts.
-- `docs/VIRAL_STORY_VISUAL_PIPELINE.md`: design principles and production workflow.
+Use `useCurrentFrame()` and derive visual changes from the frame. Do not drive rendered motion with browser timers or unsynchronised imperative animation. The 2D illustration should remain flat and outlined; do not shade it like a 3D mannequin. World geometry and story props remain fully 3D.
 
-### Selecting one environment in a real story
+## Experiments and legacy paths
 
-The default `showcase` mode cuts between both environments to demonstrate the kits. A production scene should select one environment and keep its cast, props and set dressing consistent:
+- `StylizedCharacter3D.tsx` is an optional true-3D mesh-character experiment. It is not the current character style.
+- `NarrativeEnvironment3D.tsx` retains ship/casino environment prototypes.
+- `paintWesternCartoon.ts` and `WesternCartoonCharacter.tsx` retain the initial cowboy-specific experiment. The universal painter is now the preferred character system.
 
-```tsx
-<WorldScene environment="ship" />
-<WorldScene environment="casino" />
-```
+## Current maturity
 
-Use a story-specific shot list rather than copying the demo timing when building an actual OS.Realitas video.
-
-### Scope boundary
-
-The active character is intentionally a 2D illustrated billboard, matching the supplied visual reference. Only the world is 3D. The experimental mesh rig is kept as a separate option, not mixed into the active style. New roles, props and sets can be added without changing the core architecture.
-
-
-## Current visual target — 2D illustration + 3D western world
-
-The character is a 2D ink illustration, not a volumetric 3D model. It uses an oversized pale round head, thick dark outline, simple lidded eyes, moustache, wide cowboy hat, tan jacket, teal shirt, thin legs and compact boots. Its transparent artwork is mapped to a camera-facing plane, with a soft contact shadow.
-
-The scene is a real 3D western main street: sand road, raised timber boardwalks, wooden storefronts, doors and windows, awnings, shop signs, telegraph poles and overhead wires, barrels, clouds, distant mesas, sunlight and atmospheric depth.
-
-The shot timeline keeps the same location and moves through wide, medium and close framing. This makes the character visually flat while allowing the world to provide perspective, depth, camera movement and lighting.
-
-See [Western 2D Character + 3D World Pipeline](docs/WESTERN_2D_CHARACTER_3D_WORLD.md).
+The universal character painter, wardrobe API, environment catalog, camera grammar and reusable prop primitives are now integrated. Western town, ship and casino have the most developed procedural sets. Other environment keys are first-pass modular blockouts and still need more detailed set dressing, material variation, hero props, lighting polish and visual review. The current painter is a procedural drawing system, not a collection of independently authored PNG parts or a full sprite-sheet turn rig.
