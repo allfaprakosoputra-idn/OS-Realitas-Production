@@ -318,7 +318,7 @@ export const drawWesternCartoon = (
   const expression = options.expression ?? "deadpan";
   const hat = options.hat ?? (role === "bartender" ? "none" : "cowboy");
   const moustache = options.moustache ?? role !== "bartender";
-  const holster = options.holster ?? role === "cowboy" || role === "sheriff";
+  const holster = options.holster ?? (role === "cowboy" || role === "sheriff");
 
   ctx.clearRect(0, 0, W, H);
   ctx.imageSmoothingEnabled = true;
@@ -327,7 +327,7 @@ export const drawWesternCartoon = (
   ctx.lineJoin = "round";
 
   // Slight foot-to-head breathing; all motion is frame-deterministic.
-  drawBody(ctx, options.frame, action, role, holster);
+  drawBody(ctx, options.frame + (options.seed ?? 1) * 0.1, action, role, holster);
 
   // Oversized round white head with a quiet cool shadow at its lower edge.
   ctx.save();
