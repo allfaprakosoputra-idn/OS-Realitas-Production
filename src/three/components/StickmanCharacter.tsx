@@ -8,6 +8,7 @@ import {
   CharacterFacialHair,
   CharacterGlasses,
   CharacterHairStyle,
+  CharacterHandPose,
   CharacterMouthShape,
   CharacterOutfit,
   CharacterPose,
@@ -38,6 +39,9 @@ export type StickmanCharacterProps = {
   glasses?: CharacterGlasses;
   outfit?: CharacterOutfit;
   cues?: CharacterAnimationCue[];
+  handPose?: CharacterHandPose;
+  heldProp?: React.ReactNode;
+  heldPropOffset?: [number, number, number];
   facing?: -1 | 0 | 1;
   seed?: number;
   skinColor?: string;
@@ -96,6 +100,9 @@ export const StickmanCharacter: React.FC<StickmanCharacterProps> = ({
   glasses,
   outfit,
   cues = [],
+  handPose = "dot",
+  heldProp,
+  heldPropOffset,
   facing = 1,
   seed = 1,
   skinColor,
@@ -149,6 +156,7 @@ export const StickmanCharacter: React.FC<StickmanCharacterProps> = ({
     expression: cue?.expression ?? expression,
     pose: cue?.pose ?? pose,
     mouthShape: cue?.mouthShape ?? mouthShape,
+    handPose: cue?.handPose ?? handPose,
     view,
     facing,
     skinColor: skinColor ?? style.skinColor,
@@ -188,6 +196,12 @@ export const StickmanCharacter: React.FC<StickmanCharacterProps> = ({
           toneMapped={false}
         />
       </mesh>
+
+      {heldProp ? (
+        <group position={heldPropOffset ?? [facing * 0.72, 2.35, 0.16]}>
+          {heldProp}
+        </group>
+      ) : null}
 
       <mesh
         position={[0, PLANE_HEIGHT / 2, 0]}
